@@ -1,12 +1,12 @@
 "use client";
+
 import React, { useEffect } from "react";
+import RecipeFilterExample from "@/components/recipe/RecipeFilterExample";
+import { useRouter } from "next/navigation";
 import { useSelector } from "react-redux";
 import { RootState } from "@/store/store";
-import { useRouter } from "next/navigation";
-import AuthUsersList from "@/components/authuserslist";
-import AppShell from "@/components/AppShell";
 
-export default function AuthUsersPage() {
+export default function RecipesPage() {
   const router = useRouter();
   const { isAuthenticated, loading } = useSelector((state: RootState) => state.auth);
 
@@ -19,9 +19,7 @@ export default function AuthUsersPage() {
   if (loading || !isAuthenticated) {
     return null;
   }
-  return (
-    <AppShell pageTitle="Admin - Users">
-      <AuthUsersList />
-    </AppShell>
-  );
+
+  return <RecipeFilterExample />;
 }
+

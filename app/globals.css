@@ -39,6 +39,96 @@ body {
   transition: background-color 0.3s ease, color 0.3s ease;
 }
 
+.skipLink {
+  position: fixed;
+  z-index: 2000;
+  top: 0.5rem;
+  left: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.375rem;
+  background: var(--surface);
+  color: var(--text);
+  border: 2px solid var(--primary);
+  transform: translateY(-160%);
+}
+
+.skipLink:focus {
+  transform: translateY(0);
+}
+
+.feedbackState {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 6rem;
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.feedbackStateEmpty {
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--surface);
+}
+
+.feedbackStateEmpty h2,
+.feedbackStateEmpty p {
+  margin: 0;
+}
+
+.feedbackError {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.bookmarkSearch {
+  width: min(100%, 24rem);
+}
+
+.bookmarkListItem {
+  color: var(--text);
+  background: var(--surface) !important;
+}
+
+.bookmarkThumbnail {
+  width: 10rem;
+  height: 6.25rem;
+  object-fit: cover;
+  border-radius: 0.5rem;
+}
+
+@media (max-width: 575.98px) {
+  .feedbackError {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .bookmarkSearch {
+    width: 100%;
+  }
+
+  .bookmarkThumbnail {
+    width: 100%;
+    height: auto;
+    max-height: 12rem;
+    aspect-ratio: 16 / 9;
+  }
+
+  .recipeFilterActions,
+  .filterActions {
+    flex-direction: column;
+  }
+
+  .recipeFilterActions > *,
+  .filterActions > * {
+    width: 100% !important;
+  }
+}
+
 /* ============================================
    TEXT COLOR UTILITIES
    ============================================ */

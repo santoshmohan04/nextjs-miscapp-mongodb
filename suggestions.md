@@ -1,5 +1,26 @@
 ## Suggestions for nextjs-miscapp-mongodb (no external integrations)
 
+> **Updated**: February 21, 2026  
+> **Note**: Many suggestions below have been implemented. See "✅ Completed Features" section.
+
+---
+
+## ✅ Completed Features (As of Feb 2026)
+
+### Implemented Modules
+- ✅ **Notes Module** (Suggestion #5): Full CRUD, markdown support, tags, search, pinning
+- ✅ **Chat Threads** (Suggestion #4): Thread-based conversations, list/create/delete threads
+- ✅ **Activity Log** (Suggestion #1 & #7): User activity tracking with GET endpoint
+- ✅ **Data Export** (Suggestion #6): JSON/CSV export via `/api/export`
+- ✅ **Recipes - Favorites & Tags** (Suggestion #2): Schema includes `favorite` and `tags[]` fields
+- ✅ **Avatar System**: SVG avatar picker for profile customization
+- ✅ **User Roles** (Suggestion #7): Role field exists in User model
+
+### Remaining Opportunities
+The suggestions below represent features that would enhance the existing modules:
+
+---
+
 ### Feature ideas you can add
 
 #### 1) New “Home / Dashboard” experience
@@ -7,7 +28,7 @@
   - “Continue where you left off” (recent recipe, recent bookmark, last chat thread)
   - Quick actions: Add Recipe / Add Bookmark / New Chat
   - Small stats: total recipes, favorites, bookmarks by category
-- Add **Recent activity feed** (internal `ActivityLog` collection): created/updated/deleted events across modules.
+- ✅ **Recent activity feed** (internal `ActivityLog` collection): created/updated/deleted events across modules. **(IMPLEMENTED - GET /api/activity)**
 
 #### 2) Recipes: turn CRUD into a “mini product”
 - **Recipe detail page** with better reading layout + actions (edit, duplicate, delete).
@@ -16,7 +37,7 @@
 - **Search + filters**:
   - search by name + ingredient name
   - filter by “has image”, “recent”, “favorites”
-- **Favorites + tags** (add `favorite`, `tags[]` to schema).
+- ✅ **Favorites + tags** (add `favorite`, `tags[]` to schema). **(IMPLEMENTED)**
 - **Weekly meal planner**:
   - pick recipes for Mon–Sun, store per user.
   - optional grocery list auto-generated from planned recipes.
@@ -28,15 +49,16 @@
 - **Bulk actions**:
   - multi-select → delete / assign category / favorite.
 - **Import/Export**:
-  - export JSON/CSV
+  - ✅ export JSON/CSV **(IMPLEMENTED - GET /api/export)**
   - import JSON
 - **Read-later flow**:
   - “Unread/Read” toggle (simple boolean field).
   - dedicated “Read later” view.
 
 #### 4) Chat: upgrade to “threads + actions”
-- **Conversation threads**:
-  - list of chats, rename, delete, search threads.
+- ✅ **Conversation threads**: **(IMPLEMENTED)**
+  - ✅ list of chats, rename, delete threads **(IMPLEMENTED)**
+  - search threads (not yet implemented)
 - **Message actions**:
   - copy
   - “save as bookmark” (creates a bookmark from a message link/snippet)
@@ -46,25 +68,26 @@
 - **Pinned prompts**:
   - user-defined quick prompts saved in DB.
 
-#### 5) Add a lightweight “Notes” module
-- `/notes` list + `/notes/[id]`
-- Markdown-based notes + tags
-- Can be fed from chat (“save message to note”), recipes (“notes on recipe”), bookmarks (“why saved this link”).
+#### 5) ✅ Add a lightweight "Notes" module **(IMPLEMENTED)**
+- ✅ `/notes` list + `/notes/[id]` **(IMPLEMENTED)**
+- ✅ Markdown-based notes + tags **(IMPLEMENTED)**
+- Can be fed from chat ("save message to note"), recipes ("notes on recipe"), bookmarks ("why saved this link"). **(Integration pending)**
 
 #### 6) Settings / Preferences
 - `/settings`:
   - Profile
-  - Security (change password, sign out all sessions)
+  - ✅ Security (change password) **(IMPLEMENTED)**
+  - sign out all sessions (not yet implemented)
   - Appearance (theme, density)
-  - Data (export my data)
+  - ✅ Data (export my data) **(IMPLEMENTED - /api/export)**
 - Theme preference stored per user (or localStorage initially).
 
 #### 7) Admin (Auth Users) improvements
-- Add **roles** (`admin/user`) and enforce on `/authusers`.
+- ✅ Add **roles** (`admin/user`) **(IMPLEMENTED in schema)** - Need to enforce on `/authusers` endpoints
 - Add admin screens:
   - user detail page
-  - “recent signups”
-  - activity log
+  - "recent signups"
+  - ✅ activity log **(API IMPLEMENTED - GET /api/activity)**
 
 ---
 

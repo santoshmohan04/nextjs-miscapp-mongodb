@@ -1,5 +1,4 @@
-import { Button } from "react-bootstrap";
-import { Star, StarFill } from "react-bootstrap-icons";
+import { StarFill } from "react-bootstrap-icons";
 import { Bookmark } from "@/store/bookmarks/types";
 import ThreeDotsMenu from "./ThreeDotsMenu";
 
@@ -17,18 +16,13 @@ export default function BookmarkListItem({
   onFavorite,
 }: BookmarkListItemProps) {
   return (
-    <div className="d-flex border rounded p-3 mb-3 align-items-start gap-3 bg-white shadow-sm">
+    <div className="bookmarkListItem d-flex flex-wrap border rounded p-3 mb-3 align-items-start gap-3 bg-white shadow-sm">
 
       {/* Thumbnail */}
       <img
         src={item.thumbnail}
-        alt="thumbnail"
-        style={{
-          width: 160,
-          height: 100,
-          objectFit: "cover",
-          borderRadius: 8,
-        }}
+        className="bookmarkThumbnail"
+        alt={`${item.title} thumbnail`}
       />
 
       {/* Details */}
@@ -42,7 +36,7 @@ export default function BookmarkListItem({
 
         <div className="small text-muted mb-2">Category: <b>{item.category}</b></div>
 
-        <a href={item.link} target="_blank" className="small">
+        <a href={item.link} target="_blank" rel="noopener noreferrer" className="small">
           {item.link}
         </a>
       </div>

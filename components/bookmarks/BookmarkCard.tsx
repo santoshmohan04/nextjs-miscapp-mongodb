@@ -28,7 +28,7 @@ export default function BookmarkCard({ item, onEdit, onDelete, onFavorite }: Pro
         src={item.thumbnail}
         className="card-img-top"
         style={{ height: 180, objectFit: "cover" }}
-        alt="thumbnail"
+        alt={`${item.title} thumbnail`}
       />
 
       <div className="card-body">
@@ -41,7 +41,7 @@ export default function BookmarkCard({ item, onEdit, onDelete, onFavorite }: Pro
 
         <div className="small text-muted mb-2">Category: <b>{item.category}</b></div>
 
-        <a href={item.link} target="_blank" className="small fw-semibold">
+        <a href={item.link} target="_blank" rel="noopener noreferrer" className="small fw-semibold">
           Visit website ↗
         </a>
       </div>

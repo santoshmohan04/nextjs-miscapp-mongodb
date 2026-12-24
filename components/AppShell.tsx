@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Container, Row, Col, Offcanvas } from "react-bootstrap";
+import { usePathname } from "next/navigation";
 import Sidebar from "./Sidebar";
 import Header from "./header";
 import styles from "./appshell.module.css";
@@ -12,28 +13,47 @@ interface AppShellProps {
 }
 
 export default function AppShell({ children, pageTitle }: AppShellProps) {
-  const [showSidebar, setShowSidebar] = useState(false);
+  const [sidebarOpenPath, setSidebarOpenPath] = useState<string | null>(null);
+  const pathname = usePathname();
+  const showSidebar = Boolean(pathname && pathname === sidebarOpenPath);
+  const routeTitle = pathname?.startsWith("/notes/")
+    ? "Note Detail"
+    : ({
+        "/home": "Home Dashboard",
+        "/recipes": "Recipes",
+        "/bookmarkslist": "Bookmarks",
+        "/chatapp": "Chat",
+        "/notes": "Notes",
+        "/profile": "Profile",
+        "/authusers": "Admin - Users",
+      }[pathname ?? ""] ?? "Misc Apps");
 
-  const handleCloseSidebar = () => setShowSidebar(false);
-  const handleShowSidebar = () => setShowSidebar(true);
+  const handleCloseSidebar = () => setSidebarOpenPath(null);
+  const handleToggleSidebar = () => setSidebarOpenPath(showSidebar ? null : pathname);
 
   return (
     <div className={styles.appShellContainer}>
+      <a className="skipLink" href="#main-content">
+        Skip to main content
+      </a>
       {/* Header - Fixed at top */}
       <Header
-        pageTitle={pageTitle}
-        onMenuToggle={handleShowSidebar}
+        pageTitle={pageTitle ?? routeTitle}
+        onMenuToggle={handleToggleSidebar}
+        menuExpanded={showSidebar}
       />
 
       {/* Mobile Offcanvas Sidebar - Only show on mobile */}
       <Offcanvas
+        id="app-navigation-drawer"
         show={showSidebar}
         onHide={handleCloseSidebar}
         placement="start"
+        aria-labelledby="app-navigation-title"
         className={`${styles.offcanvasSidebar} d-lg-none`}
       >
         <Offcanvas.Header closeButton>
-          <Offcanvas.Title className={styles.offcanvasTitle}>
+          <Offcanvas.Title id="app-navigation-title" className={styles.offcanvasTitle}>
             Menu
           </Offcanvas.Title>
         </Offcanvas.Header>
@@ -52,9 +72,9 @@ export default function AppShell({ children, pageTitle }: AppShellProps) {
 
           {/* Main Content Area */}
           <Col lg={10} className={styles.contentCol}>
-            <div className={styles.contentWrapper}>
+            <main id="main-content" className={styles.contentWrapper} tabIndex={-1}>
               {children}
-            </div>
+            </main>
           </Col>
         </Row>
       </Container>

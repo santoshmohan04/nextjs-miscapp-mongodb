@@ -3,10 +3,9 @@ import React, { useEffect } from "react";
 import { useSelector } from "react-redux";
 import { RootState } from "@/store/store";
 import { useRouter } from "next/navigation";
-import BookmarksList from "@/components/bookmarks/bookmarkslist";
-import AppShell from "@/components/AppShell";
+import AuthUsersList from "@/components/authuserslist";
 
-export default function BookmarksListPage() {
+export default function AuthUsersPage() {
   const router = useRouter();
   const { isAuthenticated, loading } = useSelector((state: RootState) => state.auth);
 
@@ -19,9 +18,5 @@ export default function BookmarksListPage() {
   if (loading || !isAuthenticated) {
     return null;
   }
-  return (
-    <AppShell pageTitle="Bookmarks">
-      <BookmarksList />
-    </AppShell>
-  );
+  return <AuthUsersList />;
 }

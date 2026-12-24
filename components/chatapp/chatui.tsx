@@ -1,9 +1,22 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useRef, useState } from "react";
 import styles from "./chatui.module.css";
-import { Card } from "react-bootstrap";
+import { Card, Form, Alert } from "react-bootstrap";
 import Button from "react-bootstrap/Button";
+
+type UiMessage = {
+  sender: "user" | "bot";
+  text: string;
+  time: string;
+  type?: string;
+  options?: string[];
+  bookmarks?: { title: string; link: string }[];
+  error?: boolean;
+  retryAction?: string | null;
+};
+
+type ChatThread = { _id: string; title: string };
 
 const BOT_IMG =
   "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/Logo_wikibot.svg/400px-Logo_wikibot.svg.png";
@@ -11,9 +24,13 @@ const BOT_IMG =
 const PERSON_IMG = "https://www.svgrepo.com/show/192244/man-user.svg";
 
 export default function ChatUI() {
-  const [messages, setMessages] = useState<any[]>([]);
+  const [messages, setMessages] = useState<UiMessage[]>([]);
   const [input, setInput] = useState("");
   const [botTyping, setBotTyping] = useState(false);
+  const [threads, setThreads] = useState<ChatThread[]>([]);
+  const [threadId, setThreadId] = useState("");
+  const [threadLoading, setThreadLoading] = useState(true);
+  const [statusMessage, setStatusMessage] = useState("");
   const [expandedBookmarkMessages, setExpandedBookmarkMessages] = useState<
     Record<number, boolean>
   >({});
@@ -21,28 +38,60 @@ export default function ChatUI() {
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    loadChatHistory();
+    initializeThreads();
   }, []);
 
-  async function loadChatHistory() {
+  async function initializeThreads() {
     try {
-      const res = await fetch("/api/chat/history");
-      const data = await res.json();
-      if (Array.isArray(data?.messages) && data.messages.length > 0) {
-        setMessages(data.messages);
-      } else {
-        loadDefaultGreeting();
+      const response = await fetch("/api/chat/threads");
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error("Unable to load conversations");
+
+      let availableThreads: ChatThread[] = Array.isArray(result.data) ? result.data : [];
+      if (!availableThreads.length) {
+        const createdResponse = await fetch("/api/chat/threads", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title: "New conversation" }),
+        });
+        const createdResult = await createdResponse.json();
+        if (!createdResponse.ok || !createdResult.success) throw new Error("Unable to start a conversation");
+        availableThreads = [createdResult.data];
       }
-    } catch (e) {
-      loadDefaultGreeting(); // fallback
+
+      setThreads(availableThreads);
+      await loadThread(availableThreads[0]._id);
+    } catch {
+      setStatusMessage("Could not load chat history. Try reloading the page.");
+      loadDefaultGreeting();
+    } finally {
+      setThreadLoading(false);
+    }
+  }
+
+  async function loadThread(id: string) {
+    const response = await fetch(`/api/chat/threads/${id}`);
+    const result = await response.json();
+    if (!response.ok || !result.success) throw new Error("Unable to load conversation");
+
+    setThreadId(id);
+    const storedMessages = Array.isArray(result.data?.messages) ? result.data.messages : [];
+    if (storedMessages.length) {
+      setMessages(storedMessages.map((message: { sender: string; text: string; createdAt?: string }) => ({
+        sender: message.sender === "user" ? "user" : "bot",
+        text: message.text,
+        time: message.createdAt ? new Date(message.createdAt).toLocaleTimeString() : "",
+      })));
+    } else {
+      loadDefaultGreeting();
     }
   }
 
   function loadDefaultGreeting() {
-    const defaultMsgs = [
+    const defaultMsgs: UiMessage[] = [
       {
         sender: "bot",
-        text: "👋 Hi there! Welcome to SimpleChat.",
+        text: "ðŸ‘‹ Hi there! Welcome to SimpleChat.",
         time: new Date().toLocaleTimeString(),
       },
       {
@@ -52,6 +101,8 @@ export default function ChatUI() {
       },
       {
         sender: "bot",
+        text: "Choose a prompt below or type a message.",
+        time: new Date().toLocaleTimeString(),
         type: "options",
         options: [
           "Show my bookmarks",
@@ -68,65 +119,100 @@ export default function ChatUI() {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, botTyping]);
 
+  async function createThread() {
+    setThreadLoading(true);
+    setStatusMessage("");
+    try {
+      const response = await fetch("/api/chat/threads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: "New conversation" }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error("Unable to create conversation");
+      setThreads((current) => [result.data, ...current]);
+      await loadThread(result.data._id);
+    } catch {
+      setStatusMessage("Could not start a new conversation. Please try again.");
+    } finally {
+      setThreadLoading(false);
+    }
+  }
+
+  async function persistMessage(sender: "user" | "assistant", text: string) {
+    if (!threadId) throw new Error("Conversation is still loading");
+    const response = await fetch("/api/chat/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ threadId, sender, text }),
+    });
+    const result = await response.json();
+    if (!response.ok || !result.success) throw new Error("Could not save chat message");
+  }
+
   const sendMessage = async (overrideText?: string) => {
     const messageText = (overrideText ?? input).trim();
-    if (!messageText) return;
+    if (!messageText || threadLoading || !threadId) return;
 
-    const userMsg = {
+    const userMsg: UiMessage = {
       sender: "user",
       text: messageText,
       time: new Date().toLocaleTimeString(),
     };
 
-    setMessages((prev) => [...prev, userMsg]);
-    saveToHistory(userMsg);
     setInput("");
-
+    setStatusMessage("");
     setBotTyping(true);
 
-    const reply = await handleBotReply(messageText);
+    try {
+      await persistMessage("user", userMsg.text);
+      setMessages((prev) => [...prev, userMsg]);
+      const reply = await handleBotReply(messageText);
+      const botMsg: UiMessage = {
+        sender: "bot",
+        text: reply.message,
+        type: reply.type || "text",
+        bookmarks: reply.bookmarks || [],
+        error: reply.error || false,
+        retryAction: reply.retryAction || null,
+        time: new Date().toLocaleTimeString(),
+      };
+      await persistMessage("assistant", botMsg.text);
+      setMessages((prev) => [...prev, botMsg]);
+    } catch {
+      setInput(messageText);
+      setStatusMessage("Your message could not be saved. Please try again.");
+    } finally {
+      setBotTyping(false);
+    }
 
-    setBotTyping(false);
-
-    const botMsg = {
-      sender: "bot",
-      text: reply.message, // ✅ FIXED: always string
-      type: reply.type || "text",
-      bookmarks: reply.bookmarks || [],
-      error: reply.error || false,
-      retryAction: reply.retryAction || null,
-      time: new Date().toLocaleTimeString(),
-    };
-
-    setMessages((prev) => [...prev, botMsg]);
-    saveToHistory(botMsg);
   };
 
   async function handleBotReply(text: string) {
     try {
       // BOOKMARKS
       if (text.toLowerCase().includes("bookmark")) {
-        const res = await fetch("/api/bookmarks");
+        const res = await fetch("/api/bookmarks?limit=100&page=1");
 
         if (!res.ok) {
           return {
             error: true,
-            message: "❌ Unable to fetch bookmarks.",
+            message: "âŒ Unable to fetch bookmarks.",
             retryAction: "bookmarks",
           };
         }
 
-        const data = await res.json();
-        const bookmarks = Array.isArray(data) ? data : data?.data || [];
+        const data: { data?: { title?: string; link?: string }[] } = await res.json();
+        const bookmarks = Array.isArray(data.data) ? data.data : [];
 
         if (!bookmarks.length) {
-          return { message: "📭 You have no bookmarks yet." };
+          return { message: "ðŸ“­ You have no bookmarks yet." };
         }
 
         return {
           type: "bookmarks",
-          message: "📘 Your bookmarks",
-          bookmarks: bookmarks.map((b: any) => ({
+          message: "ðŸ“˜ Your bookmarks",
+          bookmarks: (bookmarks as { title?: string; link?: string }[]).map((b) => ({
             title: b.title || "Untitled",
             link: b.link || "#",
           })),
@@ -135,35 +221,38 @@ export default function ChatUI() {
 
       // RECIPE
       if (text.toLowerCase().includes("recipe")) {
-        const res = await fetch("/api/recipes/random");
+        const res = await fetch("/api/recipes?limit=100&page=1");
 
         if (!res.ok) {
           return {
             error: true,
-            message: "❌ Unable to fetch a recipe.",
+            message: "âŒ Unable to fetch a recipe.",
             retryAction: "recipe",
           };
         }
 
-        const data = await res.json();
+        const data: { data?: { name?: string; description?: string }[] } = await res.json();
+        const recipes = Array.isArray(data.data) ? data.data : [];
+        if (!recipes.length) return { message: "You have no recipes yet." };
+        const recipe = recipes[Math.floor(Math.random() * recipes.length)];
 
         return {
-          message: `🍽 Random Recipe: ${data.title}\n${data.description}`,
+          message: `ðŸ½ Random Recipe: ${recipe.name ?? "Untitled"}\n${recipe.description ?? ""}`,
         };
       }
 
       // WEBSITE INFO
       if (text.includes("About this website")) {
         return {
-          message: "ℹ️ Built with Next.js, MongoDB, Redux & Bootstrap!",
+          message: "â„¹ï¸ Built with Next.js, MongoDB, Redux & Bootstrap!",
         };
       }
 
-      return { message: "🤖 I'm still learning! But I received: " + text };
+      return { message: "ðŸ¤– I'm still learning! But I received: " + text };
     } catch {
       return {
         error: true,
-        message: "⚠️ Something went wrong.",
+        message: "âš ï¸ Something went wrong.",
         retryAction: "generic",
       };
     }
@@ -171,35 +260,28 @@ export default function ChatUI() {
 
   async function retryAction(type: string) {
     setBotTyping(true);
-
-    let reply;
-
-    if (type === "bookmarks") reply = await handleBotReply("show bookmarks");
-    else if (type === "recipe") reply = await handleBotReply("recipe");
-    else reply = { message: "Please try again." };
-
-    setBotTyping(false);
-
-    const botMsg = {
-      sender: "bot",
-      text: reply.message,
-      type: reply.type || "text",
-      bookmarks: reply.bookmarks || [],
-      error: reply.error || false,
-      retryAction: reply.retryAction || null,
-      time: new Date().toLocaleTimeString(),
-    };
-
-    setMessages((prev) => [...prev, botMsg]);
-    saveToHistory(botMsg);
-  }
-
-  async function saveToHistory(message: any) {
-    await fetch("/api/chat/save", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(message),
-    });
+    try {
+      const reply = type === "bookmarks"
+        ? await handleBotReply("show bookmarks")
+        : type === "recipe"
+          ? await handleBotReply("recipe")
+          : { message: "Please try again." };
+      const botMsg: UiMessage = {
+        sender: "bot",
+        text: reply.message,
+        type: reply.type || "text",
+        bookmarks: reply.bookmarks || [],
+        error: reply.error || false,
+        retryAction: reply.retryAction || null,
+        time: new Date().toLocaleTimeString(),
+      };
+      await persistMessage("assistant", botMsg.text);
+      setMessages((prev) => [...prev, botMsg]);
+    } catch {
+      setStatusMessage("The response could not be saved. Please try again.");
+    } finally {
+      setBotTyping(false);
+    }
   }
 
   return (
@@ -207,11 +289,37 @@ export default function ChatUI() {
       <Card className={styles.chatCard}>
         <div className={styles.header}>SimpleChat</div>
 
+        <div className="d-flex flex-wrap gap-2 p-2">
+          <Form.Select
+            aria-label="Conversation"
+            value={threadId}
+            disabled={threadLoading || botTyping}
+            onChange={async (event) => {
+              const selectedId = event.target.value;
+              setThreadLoading(true);
+              setStatusMessage("");
+              try {
+                await loadThread(selectedId);
+              } catch {
+                setStatusMessage("Could not open that conversation. Please try again.");
+              } finally {
+                setThreadLoading(false);
+              }
+            }}
+          >
+            {threads.map((thread) => <option key={thread._id} value={thread._id}>{thread.title}</option>)}
+          </Form.Select>
+          <Button type="button" variant="outline-primary" onClick={createThread} disabled={threadLoading || botTyping}>
+            New chat
+          </Button>
+        </div>
+        {statusMessage && <Alert variant="danger" className="mx-2 mb-2" role="alert">{statusMessage}</Alert>}
+
         <div className={styles.messagesArea}>
           {messages.map((msg, index) =>
             msg.type === "options" ? (
               <div key={index} className={styles.optionsWrap}>
-                {msg.options.map((opt: string, i: number) => (
+                {(msg.options ?? []).map((opt, i) => (
                   <button
                     key={i}
                     className={styles.optionButton}
@@ -300,9 +408,9 @@ export default function ChatUI() {
                   {msg.retryAction && (
                     <button
                       className={styles.retryButton}
-                      onClick={() => retryAction(msg.retryAction)}
+                      onClick={() => msg.retryAction && retryAction(msg.retryAction)}
                     >
-                      🔁 Retry
+                      ðŸ” Retry
                     </button>
                   )}
                 </div>
@@ -327,12 +435,13 @@ export default function ChatUI() {
 
         <div className={styles.inputArea}>
           <input
-            placeholder="Type a message…"
+            placeholder="Type a messageâ€¦"
             value={input}
+            disabled={threadLoading || !threadId || botTyping}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && sendMessage()}
           />
-          <Button onClick={() => sendMessage()}>Send</Button>
+          <Button onClick={() => sendMessage()} disabled={threadLoading || !threadId || botTyping || !input.trim()}>Send</Button>
         </div>
       </Card>
     </div>

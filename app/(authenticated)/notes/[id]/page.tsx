@@ -7,7 +7,6 @@ import { useSelector } from "react-redux";
 import { RootState } from "@/store/store";
 import ReactMarkdown from "react-markdown";
 import { Alert, Badge, Button, Card, Col, Form, Row, Spinner } from "react-bootstrap";
-import AppShell from "@/components/AppShell";
 
 interface NoteItem {
   _id: string;
@@ -161,16 +160,13 @@ export default function NoteDetailPage() {
 
   if (loading) {
     return (
-      <AppShell pageTitle="Loading...">
       <div className="text-center py-5">
         <Spinner animation="border" />
       </div>
-      </AppShell>
     );
   }
 
   return (
-    <AppShell pageTitle="Note Detail">
     <div className="py-3">
       <div className="d-flex justify-content-between align-items-center mb-3">
         <h3 className="mb-0">Note Detail</h3>
@@ -279,6 +275,5 @@ export default function NoteDetailPage() {
         </Row>
       </Form>
     </div>
-    </AppShell>
   );
 }

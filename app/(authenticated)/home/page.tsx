@@ -5,10 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSelector } from "react-redux";
 import { RootState } from "@/store/store";
-import { Alert, Badge, Button, Card, Col, Row } from "react-bootstrap";
+import { Alert, Badge, Card, Col, Row } from "react-bootstrap";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
-import AppShell from "@/components/AppShell";
 
 type ActivityItem = {
   _id: string;
@@ -116,7 +115,7 @@ export default function HomeDashboardPage() {
         const [activityRes, recipeRes, bookmarkRes, noteRes] = await Promise.all([
           fetch("/api/activity?limit=10&page=1", { credentials: "include" }),
           fetch("/api/recipes?limit=1&page=1", { credentials: "include" }),
-          fetch("/api/bookmarks", { credentials: "include" }),
+          fetch("/api/bookmarks?limit=1&page=1", { credentials: "include" }),
           fetch("/api/notes?limit=1&page=1", { credentials: "include" }),
         ]);
 
@@ -150,8 +149,8 @@ export default function HomeDashboardPage() {
         );
 
         setBookmarkTotal(
-          typeof bookmarkJson.meta?.count === "number"
-            ? bookmarkJson.meta.count
+          typeof bookmarkJson.meta?.total === "number"
+            ? bookmarkJson.meta.total
             : Array.isArray(bookmarkJson.data)
               ? bookmarkJson.data.length
               : 0
@@ -189,7 +188,6 @@ export default function HomeDashboardPage() {
   }
 
   return (
-    <AppShell pageTitle="Home Dashboard">
     <div className="py-3">
       <div className="d-flex justify-content-between align-items-center mb-3">
         <h3 className="mb-0">Home Dashboard</h3>
@@ -322,6 +320,5 @@ export default function HomeDashboardPage() {
         </Col>
       </Row>
     </div>
-    </AppShell>
   );
 }

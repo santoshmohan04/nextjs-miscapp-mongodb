@@ -3,10 +3,9 @@ import React, { useEffect } from "react";
 import { useSelector } from "react-redux";
 import { RootState } from "@/store/store";
 import { useRouter } from "next/navigation";
-import ChatUI from "@/components/chatapp/chatui";
-import AppShell from "@/components/AppShell";
+import BookmarksList from "@/components/bookmarks/bookmarkslist";
 
-export default function ChatAppPage() {
+export default function BookmarksListPage() {
   const router = useRouter();
   const { isAuthenticated, loading } = useSelector((state: RootState) => state.auth);
 
@@ -19,10 +18,5 @@ export default function ChatAppPage() {
   if (loading || !isAuthenticated) {
     return null;
   }
-
-  return (
-    <AppShell pageTitle="Chat">
-      <ChatUI />
-    </AppShell>
-  );
+  return <BookmarksList />;
 }

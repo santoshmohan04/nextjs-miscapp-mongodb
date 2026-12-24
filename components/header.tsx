@@ -20,6 +20,7 @@ import styles from "./header.module.css";
 interface HeaderProps {
   pageTitle?: string;
   onMenuToggle?: () => void;
+  menuExpanded?: boolean;
 }
 
 const UserMenuToggle = React.forwardRef<
@@ -42,7 +43,7 @@ const UserMenuToggle = React.forwardRef<
 
 UserMenuToggle.displayName = "UserMenuToggle";
 
-export default function Header({ pageTitle, onMenuToggle }: HeaderProps) {
+export default function Header({ pageTitle, onMenuToggle, menuExpanded = false }: HeaderProps) {
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
   const { isAuthenticated, user } = useSelector(
@@ -82,9 +83,12 @@ export default function Header({ pageTitle, onMenuToggle }: HeaderProps) {
         <div className={styles.headerStart}>
           {isAuthenticated && (
             <button
+              type="button"
               className={`${styles.menuToggleBtn} d-lg-none`}
               onClick={onMenuToggle}
               aria-label="Toggle menu"
+              aria-expanded={menuExpanded}
+              aria-controls="app-navigation-drawer"
             >
               <List size={24} />
             </button>

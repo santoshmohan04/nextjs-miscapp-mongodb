@@ -20,7 +20,7 @@ export const fetchRecipes = () => async (dispatch: Dispatch) => {
   try {
     dispatch({ type: FETCH_RECIPES });
     const response = await axios.get(`api/recipes`, { withCredentials: true });
-    dispatch({ type: FETCH_RECIPES_SUCCESS, payload: response.data });
+    dispatch({ type: FETCH_RECIPES_SUCCESS, payload: response.data.data });
   } catch (error: any) {
     dispatch({ type: FETCH_RECIPES_FAILURE, payload: error.message });
   }
@@ -38,9 +38,11 @@ export const addRecipe =
     try {
       dispatch({ type: ADD_RECIPE });
       const response = await axios.post(`api/recipes`, recipeData, { withCredentials: true });
-      dispatch({ type: ADD_RECIPE_SUCCESS, payload: response.data });
+      dispatch({ type: ADD_RECIPE_SUCCESS, payload: response.data.data });
+      return response.data.data;
     } catch (error: any) {
       dispatch({ type: ADD_RECIPE_FAILURE, payload: error.message });
+      throw error;
     }
   };
 
@@ -70,8 +72,10 @@ export const updateRecipe =
     try {
       dispatch({ type: UPDATE_RECIPE });
       const response = await axios.put(`api/recipes/${id}`, updatedData, { withCredentials: true });
-      dispatch({ type: UPDATE_RECIPE_SUCCESS, payload: response.data });
+      dispatch({ type: UPDATE_RECIPE_SUCCESS, payload: response.data.data });
+      return response.data.data;
     } catch (error: any) {
       dispatch({ type: UPDATE_RECIPE_FAILURE, payload: error.message });
+      throw error;
     }
   };

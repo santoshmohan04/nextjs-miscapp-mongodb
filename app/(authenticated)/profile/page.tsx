@@ -17,7 +17,6 @@ import { LOGIN_SUCCESS } from "@/store/auth/authtypes";
 import { useToast } from "@/components/ToastMessage";
 import Avatar from "@/components/Avatar";
 import AvatarPickerModal from "@/components/AvatarPickerModal";
-import AppShell from "@/components/AppShell";
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -162,7 +161,6 @@ export default function ProfilePage() {
   }
 
   return (
-    <AppShell pageTitle="Profile">
     <div className="container mt-5">
       <h1></h1>
       {user && (
@@ -335,6 +333,5 @@ export default function ProfilePage() {
         userName={user?.name}
       />
     </div>
-    </AppShell>
   );
 }

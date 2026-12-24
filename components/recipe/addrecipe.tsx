@@ -93,7 +93,7 @@ export default function AddRecipe({ onClose, initial = null, onSaved }: Props) {
 
   return (
     <div className="row">
-      <div className="col-7">
+      <div className="col-12 col-md-7">
         <form onSubmit={handleSubmit}>
           <div className="form-group">
             <label htmlFor="name">Name</label>

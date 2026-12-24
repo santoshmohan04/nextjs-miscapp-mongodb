@@ -24,7 +24,7 @@ interface SidebarProps {
 export default function Sidebar({ onLinkClick }: SidebarProps) {
   const pathname = usePathname();
   const { user } = useSelector((state: RootState) => state.auth);
-  const isAdmin = user && "role" in user ? (user as any).role === "admin" : false;
+  const isAdmin = user?.role === "admin";
 
   const menuItems = [
     {
@@ -86,6 +86,7 @@ export default function Sidebar({ onLinkClick }: SidebarProps) {
               key={item.href}
               href={item.href}
               onClick={onLinkClick}
+              aria-current={isActive ? "page" : undefined}
               className={`${styles.navItem} ${isActive ? styles.navItemActive : ""}`}
             >
               <Icon className={styles.navIcon} />

@@ -1,7 +1,9 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Badge, Button, Card, Col, Form, Row, Spinner } from "react-bootstrap";
+import { Badge, Button, Card, Col, Form, Modal, Row } from "react-bootstrap";
+import { EmptyState, ErrorState, LoadingState } from "@/components/FeedbackState";
+import AddRecipe from "@/components/recipe/addrecipe";
 
 type Ingredient = {
   name: string;
@@ -54,6 +56,7 @@ export default function RecipeFilterExample() {
   });
 
   const [page, setPage] = useState(1);
+  const [showAddRecipe, setShowAddRecipe] = useState(false);
   const [limit] = useState(6);
   const [totalPages, setTotalPages] = useState(1);
 
@@ -76,7 +79,7 @@ export default function RecipeFilterExample() {
     return params.toString();
   }, [page, limit, appliedFilters]);
 
-  const fetchRecipes = async (force = false) => {
+  const fetchRecipes = async (force = false, signal?: AbortSignal) => {
     try {
       if (!force && lastFetchedQueryRef.current === queryString) {
         return;
@@ -88,6 +91,7 @@ export default function RecipeFilterExample() {
 
       const response = await fetch(`/api/recipes?${queryString}`, {
         credentials: "include",
+        signal,
       });
       const result: RecipesResponse = await response.json();
 
@@ -101,16 +105,19 @@ export default function RecipeFilterExample() {
       setRecipes(Array.isArray(result.data) ? result.data : []);
       setTotalPages(result.meta?.totalPages ?? 1);
     } catch {
+      if (signal?.aborted) return;
       setError("Failed to fetch recipes");
       setRecipes([]);
       setTotalPages(1);
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchRecipes();
+    const controller = new AbortController();
+    fetchRecipes(false, controller.signal);
+    return () => controller.abort();
   }, [queryString]);
 
   const applyFilters = (event: FormEvent<HTMLFormElement>) => {
@@ -135,6 +142,10 @@ export default function RecipeFilterExample() {
 
   return (
     <div className="py-3">
+      <div className="d-flex justify-content-end mb-3">
+        <Button onClick={() => setShowAddRecipe(true)}>Add recipe</Button>
+      </div>
+
       <Card className="mb-3">
         <Card.Body>
           <Form onSubmit={applyFilters}>
@@ -178,7 +189,7 @@ export default function RecipeFilterExample() {
               </Col>
 
               <Col md={2}>
-                <div className="d-flex gap-2">
+                <div className="recipeFilterActions d-flex gap-2">
                   <Button type="submit" className="w-100">
                     Apply
                   </Button>
@@ -206,20 +217,25 @@ export default function RecipeFilterExample() {
         </Card.Body>
       </Card>
 
-      {error && (
-        <Alert variant="danger" className="mb-3">
-          {error}
-        </Alert>
-      )}
+      {error && <ErrorState message={error} onRetry={() => fetchRecipes(true)} />}
 
       {loading ? (
-        <div className="text-center py-4">
-          <Spinner animation="border" />
-        </div>
-      ) : recipes.length === 0 ? (
-        <Card>
-          <Card.Body className="text-center text-muted">No recipes found.</Card.Body>
-        </Card>
+        <LoadingState label="Loading recipes" />
+      ) : !error && recipes.length === 0 ? (
+        <EmptyState
+          id="recipes-empty-title"
+          title={appliedFilters.q || appliedFilters.tag || appliedFilters.favoriteFilter !== "all" ? "No recipes match these filters" : "No recipes yet"}
+          description={appliedFilters.q || appliedFilters.tag || appliedFilters.favoriteFilter !== "all" ? "Try changing or clearing the filters." : "Recipes you add will appear here."}
+          action={appliedFilters.q || appliedFilters.tag || appliedFilters.favoriteFilter !== "all" ? (
+            <Button variant="outline-secondary" onClick={() => {
+              setQ("");
+              setTag("");
+              setFavoriteFilter("all");
+              setAppliedFilters({ q: "", tag: "", favoriteFilter: "all" });
+              setPage(1);
+            }}>Clear filters</Button>
+          ) : <Button onClick={() => setShowAddRecipe(true)}>Add your first recipe</Button>}
+        />
       ) : (
         <Row className="g-3">
           {recipes.map((recipe) => {
@@ -250,7 +266,7 @@ export default function RecipeFilterExample() {
                       ))}
                     </div>
 
-                    <div className="d-flex align-items-center gap-2 mb-3">
+                    <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
                       <Form.Label className="mb-0">Scale</Form.Label>
                       <Form.Control
                         type="number"
@@ -323,8 +339,9 @@ export default function RecipeFilterExample() {
         </Row>
       )}
 
-      <div className="d-flex justify-content-center align-items-center gap-2 mt-4">
+      {recipes.length > 0 && <div className="d-flex flex-wrap justify-content-center align-items-center gap-2 mt-4">
         <Button
+                    type="button"
           variant="outline-secondary"
           disabled={page === 1}
           onClick={() => setPage((prev) => prev - 1)}
@@ -341,7 +358,23 @@ export default function RecipeFilterExample() {
         >
           Next
         </Button>
-      </div>
+      </div>}
+
+      <Modal show={showAddRecipe} onHide={() => setShowAddRecipe(false)} centered size="lg">
+        <Modal.Header closeButton>
+          <Modal.Title>Add recipe</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          <AddRecipe
+            onClose={() => setShowAddRecipe(false)}
+            onSaved={() => {
+              setShowAddRecipe(false);
+              setPage(1);
+              fetchRecipes(true);
+            }}
+          />
+        </Modal.Body>
+      </Modal>
     </div>
   );
 }

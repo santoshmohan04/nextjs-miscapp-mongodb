@@ -1,12 +1,12 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSelector } from "react-redux";
 import { RootState } from "@/store/store";
-import { Alert, Badge, Button, Card, Col, Form, Row, Spinner } from "react-bootstrap";
-import AppShell from "@/components/AppShell";
+import { Badge, Button, Card, Col, Form, Row } from "react-bootstrap";
+import { EmptyState, ErrorState, LoadingState } from "@/components/FeedbackState";
 
 interface NoteItem {
   _id: string;
@@ -44,6 +44,8 @@ export default function NotesListPage() {
 
   const [search, setSearch] = useState("");
   const [tagFilter, setTagFilter] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [debouncedTag, setDebouncedTag] = useState("");
   const [page, setPage] = useState(1);
   const [limit] = useState(8);
   const [totalPages, setTotalPages] = useState(1);
@@ -64,19 +66,20 @@ export default function NotesListPage() {
     params.set("page", String(page));
     params.set("limit", String(limit));
 
-    if (search.trim()) params.set("search", search.trim());
-    if (tagFilter.trim()) params.set("tag", tagFilter.trim());
+    if (debouncedSearch) params.set("search", debouncedSearch);
+    if (debouncedTag) params.set("tag", debouncedTag);
 
     return params.toString();
-  }, [page, limit, search, tagFilter]);
+  }, [page, limit, debouncedSearch, debouncedTag]);
 
-  const fetchNotes = async () => {
+  const fetchNotes = useCallback(async (signal?: AbortSignal) => {
     try {
       setLoading(true);
       setErrorMessage("");
 
       const response = await fetch(`/api/notes?${queryString}`, {
         credentials: "include",
+        signal,
       });
 
       const result: NotesApiResponse = await response.json();
@@ -91,18 +94,31 @@ export default function NotesListPage() {
       setNotes(Array.isArray(result.data) ? result.data : []);
       setTotalPages(result.meta?.totalPages ?? 1);
     } catch {
+      if (signal?.aborted) return;
       setErrorMessage("Failed to fetch notes");
       setNotes([]);
       setTotalPages(1);
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
-  };
+  }, [queryString]);
 
   useEffect(() => {
     if (!isAuthenticated) return;
-    fetchNotes();
-  }, [isAuthenticated, queryString]);
+    const timer = window.setTimeout(() => {
+      setPage(1);
+      setDebouncedSearch(search.trim());
+      setDebouncedTag(tagFilter.trim());
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [isAuthenticated, search, tagFilter]);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const controller = new AbortController();
+    fetchNotes(controller.signal);
+    return () => controller.abort();
+  }, [isAuthenticated, queryString, fetchNotes]);
 
   const resetCreateForm = () => {
     setTitle("");
@@ -157,7 +173,8 @@ export default function NotesListPage() {
   const handleSearchSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setPage(1);
-    fetchNotes();
+    setDebouncedSearch(search.trim());
+    setDebouncedTag(tagFilter.trim());
   };
 
   if (authLoading || !isAuthenticated) {
@@ -165,17 +182,12 @@ export default function NotesListPage() {
   }
 
   return (
-    <AppShell pageTitle="Notes">
     <div className="py-3">
       <div className="d-flex justify-content-between align-items-center mb-3">
         <h3 className="mb-0">My Notes</h3>
       </div>
 
-      {errorMessage && (
-        <Alert variant="danger" className="mb-3">
-          {errorMessage}
-        </Alert>
-      )}
+      {errorMessage && <ErrorState message={errorMessage} onRetry={fetchNotes} />}
 
       <Card className="mb-4">
         <Card.Header>Create Note</Card.Header>
@@ -215,7 +227,7 @@ export default function NotesListPage() {
                   />
                 </Form.Group>
               </Col>
-              <Col xs={12} className="d-flex justify-content-between align-items-center">
+              <Col xs={12} className="d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <Form.Check
                   type="switch"
                   id="create-note-pinned"
@@ -257,11 +269,12 @@ export default function NotesListPage() {
                 </Form.Group>
               </Col>
               <Col md={3}>
-                <div className="d-flex gap-2">
+                <div className="filterActions d-flex gap-2">
                   <Button type="submit" className="w-100">
                     Apply
                   </Button>
                   <Button
+                    type="button"
                     variant="outline-secondary"
                     className="w-100"
                     onClick={() => {
@@ -280,13 +293,20 @@ export default function NotesListPage() {
       </Card>
 
       {loading ? (
-        <div className="text-center py-4">
-          <Spinner animation="border" />
-        </div>
-      ) : notes.length === 0 ? (
-        <Card>
-          <Card.Body className="text-center text-muted">No notes found.</Card.Body>
-        </Card>
+        <LoadingState label="Loading notes" />
+      ) : !errorMessage && notes.length === 0 ? (
+        <EmptyState
+          id="notes-empty-title"
+          title={search.trim() || tagFilter.trim() ? "No notes match these filters" : "No notes yet"}
+          description={search.trim() || tagFilter.trim() ? "Try changing or clearing the filters." : "Create a note to save ideas and information."}
+          action={search.trim() || tagFilter.trim() ? (
+            <Button variant="outline-secondary" onClick={() => {
+              setSearch("");
+              setTagFilter("");
+              setPage(1);
+            }}>Clear filters</Button>
+          ) : undefined}
+        />
       ) : (
         <Row className="g-3">
           {notes.map((note) => (
@@ -318,7 +338,7 @@ export default function NotesListPage() {
         </Row>
       )}
 
-      <div className="d-flex justify-content-center align-items-center gap-2 mt-4">
+      {notes.length > 0 && <div className="d-flex flex-wrap justify-content-center align-items-center gap-2 mt-4">
         <Button variant="outline-secondary" disabled={page === 1} onClick={() => setPage((prev) => prev - 1)}>
           Previous
         </Button>
@@ -332,8 +352,7 @@ export default function NotesListPage() {
         >
           Next
         </Button>
-      </div>
+      </div>}
     </div>
-    </AppShell>
   );
 }

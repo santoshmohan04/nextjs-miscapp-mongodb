@@ -48,10 +48,34 @@
  *
  * /api/bookmarks:
  *   get:
- *     summary: Get all bookmarks
- *     description: Returns all bookmarks sorted by latest updated.
+ *     summary: Get a page of bookmarks
+ *     description: Returns the authenticated user's filtered, sorted bookmark page.
  *     tags:
  *       - Bookmarks
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 100
+ *           default: 10
+ *       - in: query
+ *         name: search
+ *         schema:
+ *           type: string
+ *           maxLength: 120
+ *       - in: query
+ *         name: sort
+ *         schema:
+ *           type: string
+ *           enum: [recent, title, favorites]
  *     responses:
  *       200:
  *         description: List of bookmarks
@@ -71,6 +95,14 @@
  *                   type: object
  *                   properties:
  *                     count:
+ *                       type: integer
+ *                     total:
+ *                       type: integer
+ *                     page:
+ *                       type: integer
+ *                     limit:
+ *                       type: integer
+ *                     totalPages:
  *                       type: integer
  *       401:
  *         description: Unauthorized
@@ -147,7 +179,7 @@ import { errorResponse, successResponse } from "@/lib/api-response";
 import { logActivity } from "@/lib/activity-log";
 
 // 📌 GET: Fetch All Bookmarks
-export async function GET() {
+export async function GET(req: Request) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
@@ -155,12 +187,48 @@ export async function GET() {
     }
 
     await connectDB();
-    const bookmarks = await Bookmark.find({ createdBy: sessionUser._id }).sort({
-      updatedAt: -1,
-    });
+    const searchParams = new URL(req.url).searchParams;
+    const requestedPage = Number.parseInt(searchParams.get("page") ?? "1", 10);
+    const requestedLimit = Number.parseInt(searchParams.get("limit") ?? "10", 10);
+    const page = Number.isFinite(requestedPage) ? Math.max(1, requestedPage) : 1;
+    const limit = Number.isFinite(requestedLimit)
+      ? Math.min(100, Math.max(1, requestedLimit))
+      : 10;
+    const search = searchParams.get("search")?.trim().slice(0, 120) ?? "";
+    const sort = searchParams.get("sort") ?? "recent";
+
+    const query: Record<string, unknown> = { createdBy: sessionUser._id };
+    if (search) {
+      const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const searchPattern = new RegExp(escapedSearch, "i");
+      query.$or = [
+        { title: searchPattern },
+        { link: searchPattern },
+        { description: searchPattern },
+        { category: searchPattern },
+      ];
+    }
+
+    const sortOrder: Record<string, 1 | -1> = sort === "title"
+      ? { title: 1 as const, _id: 1 as const }
+      : sort === "favorites"
+        ? { favorite: -1 as const, updatedAt: -1 as const }
+        : { updatedAt: -1 as const };
+
+    const [bookmarks, total] = await Promise.all([
+      Bookmark.find(query)
+        .sort(sortOrder)
+        .skip((page - 1) * limit)
+        .limit(limit),
+      Bookmark.countDocuments(query),
+    ]);
 
     return successResponse(bookmarks, {
       count: bookmarks.length,
+      total,
+      page,
+      limit,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
     });
   } catch {
     return errorResponse("Failed to fetch bookmarks", 500, "BOOKMARKS_FETCH_FAILED");

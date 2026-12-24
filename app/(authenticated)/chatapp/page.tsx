@@ -1,13 +1,11 @@
 "use client";
-
 import React, { useEffect } from "react";
-import RecipeFilterExample from "@/components/recipe/RecipeFilterExample";
-import { useRouter } from "next/navigation";
 import { useSelector } from "react-redux";
 import { RootState } from "@/store/store";
-import AppShell from "@/components/AppShell";
+import { useRouter } from "next/navigation";
+import ChatUI from "@/components/chatapp/chatui";
 
-export default function RecipesPage() {
+export default function ChatAppPage() {
   const router = useRouter();
   const { isAuthenticated, loading } = useSelector((state: RootState) => state.auth);
 
@@ -21,10 +19,5 @@ export default function RecipesPage() {
     return null;
   }
 
-  return (
-    <AppShell pageTitle="Recipes">
-      <RecipeFilterExample />
-    </AppShell>
-  );
+  return <ChatUI />;
 }
-

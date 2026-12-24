@@ -23,6 +23,7 @@ export interface IAuthUser {
   email?: string;
   profilepic?: string;
   avatarKey?: string;
+  role?: "admin" | "user";
   createdAt?: string;
   updatedAt?: string;
 }

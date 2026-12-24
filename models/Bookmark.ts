@@ -33,6 +33,9 @@ const BookmarkSchema = new Schema<IBookmarkDocument>(
   { timestamps: true }
 );
 
+BookmarkSchema.index({ createdBy: 1, updatedAt: -1 });
+BookmarkSchema.index({ createdBy: 1, favorite: -1, updatedAt: -1 });
+
 // ✅ Turbopack-safe model creation (NO UNION TYPE)
 let Bookmark: Model<IBookmarkDocument>;
 
