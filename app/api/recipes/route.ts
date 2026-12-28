@@ -1,5 +1,5 @@
 import { connectDB } from "@/lib/mongodb";
-import { Recipe } from "@/models/Recipe";
+import { Recipe, type IRecipeDocument } from "@/models/Recipe";
 import mongoose from "mongoose";
 import { getSessionUser } from "@/lib/auth";
 import { errorResponse, successResponse } from "@/lib/api-response";
@@ -135,16 +135,15 @@ export async function POST(req: Request) {
     const recipe = (await Recipe.create({
       ...payload,
       createdBy: new mongoose.Types.ObjectId(user._id),
-    })) as any;
+    })) as unknown as IRecipeDocument;
 
     await logActivity(user._id, "RECIPE_CREATED", "recipe", recipe._id, {
       name: recipe.name,
     });
 
     return successResponse(recipe, { statusCode: 201 });
-  } catch (err: any) {
-    console.error("POST /api/recipes error:", err);
-    return errorResponse(err.message, 500, "INTERNAL_SERVER_ERROR");
+  } catch {
+    return errorResponse("Failed to create recipe", 500, "RECIPE_CREATE_FAILED");
   }
 }
 
@@ -220,12 +219,11 @@ export async function GET(req: Request) {
 
     const { searchParams } = new URL(req.url);
 
-    const page = Math.max(1, Number(searchParams.get("page") ?? 1));
-    const limit = Math.min(
-      100,
-      Math.max(1, Number(searchParams.get("limit") ?? 10))
-    );
-    const q = (searchParams.get("q") ?? "").trim();
+    const requestedPage = Number(searchParams.get("page") ?? 1);
+    const requestedLimit = Number(searchParams.get("limit") ?? 10);
+    const page = Number.isFinite(requestedPage) ? Math.max(1, requestedPage) : 1;
+    const limit = Number.isFinite(requestedLimit) ? Math.min(100, Math.max(1, requestedLimit)) : 10;
+    const q = (searchParams.get("q") ?? "").trim().slice(0, 120);
     const tag = (searchParams.get("tag") ?? "").trim();
     const favorite = parseFavoriteFilter(searchParams.get("favorite"));
 
@@ -234,7 +232,7 @@ export async function GET(req: Request) {
     };
 
     if (q) {
-      query.name = { $regex: q, $options: "i" };
+      query.name = { $regex: q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" };
     }
 
     if (tag) {
@@ -263,8 +261,7 @@ export async function GET(req: Request) {
       tag,
       favorite,
     });
-  } catch (err: any) {
-    console.error("GET /api/recipes error:", err);
-    return errorResponse(err.message, 500, "INTERNAL_SERVER_ERROR");
+  } catch {
+    return errorResponse("Failed to fetch recipes", 500, "RECIPES_FETCH_FAILED");
   }
 }

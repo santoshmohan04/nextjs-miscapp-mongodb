@@ -56,7 +56,10 @@ export async function PUT(
 
     const body = await req.json();
 
-    const payload: Record<string, unknown> = { ...body };
+    const payload: Record<string, unknown> = {};
+    for (const key of ["name", "description", "imagePath", "ingredients"] as const) {
+      if (body?.[key] !== undefined) payload[key] = body[key];
+    }
 
     if (body?.favorite !== undefined) {
       payload.favorite = Boolean(body.favorite);
@@ -78,8 +81,8 @@ export async function PUT(
     }
 
     return successResponse(updated);
-  } catch (err: any) {
-    return errorResponse(err.message, 500, "INTERNAL_SERVER_ERROR");
+  } catch {
+    return errorResponse("Failed to update recipe", 500, "RECIPE_UPDATE_FAILED");
   }
 }
 
@@ -126,7 +129,7 @@ export async function DELETE(
       message: "Recipe deleted successfully",
       recipe: deleted,
     });
-  } catch (err: any) {
-    return errorResponse(err.message, 500, "INTERNAL_SERVER_ERROR");
+  } catch {
+    return errorResponse("Failed to delete recipe", 500, "RECIPE_DELETE_FAILED");
   }
 }

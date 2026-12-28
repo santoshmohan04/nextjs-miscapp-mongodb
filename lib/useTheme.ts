@@ -1,53 +1,47 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 
 type Theme = "light" | "dark";
+const THEME_EVENT = "app-theme-change";
+
+function readTheme(): Theme {
+  if (typeof window === "undefined") return "light";
+  const stored = window.localStorage.getItem("theme");
+  if (stored === "light" || stored === "dark") return stored;
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+function subscribe(onChange: () => void) {
+  window.addEventListener(THEME_EVENT, onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener(THEME_EVENT, onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
+
+function applyTheme(theme: Theme) {
+  document.documentElement.setAttribute("data-theme", theme);
+  document.documentElement.setAttribute("data-bs-theme", theme);
+}
 
 export function useTheme() {
-  const [theme, setTheme] = useState<Theme>("light");
-  const [mounted, setMounted] = useState(false);
+  const theme = useSyncExternalStore<Theme>(subscribe, readTheme, () => "light");
 
-  const applyThemeToDocument = (nextTheme: Theme) => {
-    document.documentElement.setAttribute("data-theme", nextTheme);
-    document.documentElement.setAttribute("data-bs-theme", nextTheme);
-  };
-
-  // Initialize theme on mount
   useEffect(() => {
-    const stored = localStorage.getItem("theme") as Theme | null;
-    const systemTheme = window.matchMedia("(prefers-color-scheme: dark)").matches
-      ? "dark"
-      : "light";
+    applyTheme(theme);
+  }, [theme]);
 
-    const initialTheme = stored || systemTheme;
-    setTheme(initialTheme);
-    applyThemeToDocument(initialTheme);
-    setMounted(true);
+  const setTheme = useCallback((nextTheme: Theme) => {
+    window.localStorage.setItem("theme", nextTheme);
+    applyTheme(nextTheme);
+    window.dispatchEvent(new Event(THEME_EVENT));
   }, []);
 
-  // Toggle theme
-  const toggleTheme = () => {
-    setTheme((prev) => {
-      const newTheme = prev === "light" ? "dark" : "light";
-      localStorage.setItem("theme", newTheme);
-      applyThemeToDocument(newTheme);
-      return newTheme;
-    });
-  };
+  const toggleTheme = useCallback(() => {
+    setTheme(readTheme() === "light" ? "dark" : "light");
+  }, [setTheme]);
 
-  // Set theme explicitly
-  const setThemeExplicit = (newTheme: Theme) => {
-    setTheme(newTheme);
-    localStorage.setItem("theme", newTheme);
-    applyThemeToDocument(newTheme);
-  };
-
-  return {
-    theme,
-    toggleTheme,
-    setTheme: setThemeExplicit,
-    isDark: theme === "dark",
-    mounted,
-  };
+  return { theme, toggleTheme, setTheme, isDark: theme === "dark", mounted: true };
 }

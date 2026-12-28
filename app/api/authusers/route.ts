@@ -120,14 +120,13 @@ export async function GET(req: Request) {
 
     const url = new URL(req.url);
     const page = Math.max(1, parseInt(url.searchParams.get("page") || "1", 10));
-    const limit = Math.max(
-      1,
-      parseInt(url.searchParams.get("limit") || "12", 10)
-    );
+    const requestedLimit = Number.parseInt(url.searchParams.get("limit") || "12", 10);
+    const limit = Number.isFinite(requestedLimit) ? Math.min(100, Math.max(1, requestedLimit)) : 12;
     const skip = (page - 1) * limit;
 
-    const search = url.searchParams.get("q") || "";
-    const filter = search ? { name: { $regex: search, $options: "i" } } : {};
+    const search = (url.searchParams.get("q") || "").trim().slice(0, 120);
+    const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const filter = search ? { name: { $regex: escapedSearch, $options: "i" } } : {};
 
     const total = await AuthUser.countDocuments(filter);
     const users = await AuthUser.find(filter)
@@ -137,8 +136,8 @@ export async function GET(req: Request) {
       .select("-password");
 
     return successResponse(users, { total, page, limit });
-  } catch (err: any) {
-    return errorResponse(err.message, 500, "INTERNAL_SERVER_ERROR");
+  } catch {
+    return errorResponse("Failed to fetch users", 500, "AUTH_USERS_FETCH_FAILED");
   }
 }
 
@@ -308,7 +307,7 @@ export async function POST(req: Request) {
     const { password: _pw, ...userData } = newUser.toObject();
 
     return successResponse(userData, { statusCode: 201 });
-  } catch (err: any) {
-    return errorResponse(err.message, 500, "INTERNAL_SERVER_ERROR");
+  } catch {
+    return errorResponse("Failed to create user", 500, "AUTH_USER_CREATE_FAILED");
   }
 }

@@ -12,15 +12,7 @@ import {
   REMOVE_AUTHUSER_SUCCESS,
   REMOVE_AUTHUSER_FAILURE,
 } from "./authuserstypes";
-
-interface AuthUser {
-  _id: string;
-  name: string;
-  email: string;
-  profilepic?: string;
-  createdAt?: string;
-  updatedAt?: string;
-}
+import type { AuthUser } from "./types";
 
 interface AuthUsersState {
   users: AuthUser[];

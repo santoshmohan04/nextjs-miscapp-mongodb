@@ -1,9 +1,8 @@
 import bcrypt from "bcryptjs";
 import { connectDB } from "@/lib/mongodb";
 import AuthUser from "@/models/User";
-import { jwtVerify } from "jose";
-import { cookies } from "next/headers";
 import { errorResponse, successResponse } from "@/lib/api-response";
+import { getSessionUser } from "@/lib/auth";
 
 /**
  * @swagger
@@ -104,22 +103,12 @@ export async function POST(req: Request) {
   try {
     await connectDB();
 
-    const cookieStore = await cookies();
-    const token = cookieStore.get("token")?.value;
-
-    if (!token) {
+    const sessionUser = await getSessionUser();
+    if (!sessionUser) {
       return errorResponse("Not authenticated", 401, "UNAUTHORIZED");
     }
 
     // 🔐 Verify JWT
-    const secret = new TextEncoder().encode(process.env.JWT_SECRET);
-    let payload: any;
-
-    try {
-      payload = await jwtVerify(token, secret);
-    } catch (e) {
-      return errorResponse("Invalid or expired token", 401, "INVALID_TOKEN");
-    }
 
     // 📩 Parse request body
     const { currentPassword, newPassword, confirmPassword } = await req.json();
@@ -150,7 +139,7 @@ export async function POST(req: Request) {
     }
 
     // 👤 Fetch user
-    const user = await AuthUser.findById(payload.payload.id).select("+password");
+    const user = await AuthUser.findById(sessionUser._id).select("+password");
 
     if (!user) {
       return errorResponse("User account not found", 404, "USER_NOT_FOUND");
@@ -188,8 +177,7 @@ export async function POST(req: Request) {
     );
 
     return successResponse({ message: "Password updated successfully" });
-  } catch (err: any) {
-    console.error("Change-password error:", err);
-    return errorResponse("Internal server error", 500, "INTERNAL_SERVER_ERROR");
+  } catch {
+    return errorResponse("Failed to change password", 500, "PASSWORD_CHANGE_FAILED");
   }
 }

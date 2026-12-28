@@ -27,18 +27,21 @@ export async function GET(req: Request) {
 
     const { searchParams } = new URL(req.url);
 
-    const page = Math.max(1, Number(searchParams.get("page") ?? 1));
-    const limit = Math.min(100, Math.max(1, Number(searchParams.get("limit") ?? 10)));
-    const search = (searchParams.get("search") ?? "").trim();
+    const requestedPage = Number(searchParams.get("page") ?? 1);
+    const requestedLimit = Number(searchParams.get("limit") ?? 10);
+    const page = Number.isFinite(requestedPage) ? Math.max(1, requestedPage) : 1;
+    const limit = Number.isFinite(requestedLimit) ? Math.min(100, Math.max(1, requestedLimit)) : 10;
+    const search = (searchParams.get("search") ?? "").trim().slice(0, 120);
 
     const query: Record<string, unknown> = {
       userId: sessionUser._id,
     };
 
     if (search) {
+      const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       query.$or = [
-        { title: { $regex: search, $options: "i" } },
-        { content: { $regex: search, $options: "i" } },
+        { title: { $regex: escapedSearch, $options: "i" } },
+        { content: { $regex: escapedSearch, $options: "i" } },
       ];
     }
 

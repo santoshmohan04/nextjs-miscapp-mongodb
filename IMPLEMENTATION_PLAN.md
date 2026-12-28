@@ -46,12 +46,24 @@ Deliver small, end-to-end slices in priority order. Each slice includes UI behav
 - [x] Move the visible chat UI to thread/message APIs. Legacy endpoints remain available for compatibility.
 - [x] Replace the invalid `next lint` script with an ESLint 9 flat-config setup. The ESLint command works; the repository-wide run still reports legacy errors, so Phase 2 remains open.
 
+### Recommended next slice — Security and end-to-end reliability
+
+This is the next implementation priority after the completed Phase 1 work. Close the remaining customer-facing and access-control gaps before spending a phase on visual tokens or performance tuning.
+
+- [ ] Update the deprecated `middleware.ts` convention for Next.js 16 and verify the matcher covers every authenticated page, including `/home`; retain API-level authentication because page middleware does not protect API handlers.
+- [x] Verify that `/api/authusers` and `/api/authusers/[id]` enforce the admin role on list/create/update/delete. Keep this check covered as routes change.
+- [ ] Add the missing `/api/auth/forgot-password` flow with a safe recovery design, or remove/replace the placeholder UI so it does not offer a broken action.
+- [ ] Audit every API handler for authentication, owner scoping, input validation, bounded queries, and consistent error responses. Prioritize auth, profile, export, and remaining legacy routes.
+- [ ] Confirm recipe, bookmark, and note create/update/favorite changes survive a reload and that dashboard totals reflect persisted state.
+- [ ] Record and fix any security or persistence findings before moving this slice to done; add focused API coverage in Phase 4.
+
+**Next-phase recommendation:** Implement this security and end-to-end reliability slice first. The route handlers already enforce admin-only access for auth-user management, and the core recipe/note/bookmark APIs include session or owner checks; the remaining middleware migration, missing recovery endpoint, cross-route validation audit, and reload verification are still open.
+
 ## Phase 3 — Design system and performance
 
 - [ ] Define typography, spacing, radius, and layout tokens.
 - [ ] Scope global Bootstrap overrides and audit both themes for contrast.
 - [ ] Capture bundle and Core Web Vitals baselines, then optimize measured bottlenecks.
-- [ ] Update the deprecated middleware convention for the installed Next.js version.
 
 ## Phase 4 — Automated test coverage
 
@@ -95,3 +107,10 @@ Deliver small, end-to-end slices in priority order. Each slice includes UI behav
 - Added a shared `unknown`-safe API error formatter and removed untyped dispatch/error handling from auth and recipe Redux actions.
 - Typed recipe reducer payloads, recipe list dispatch/selectors, JWT signing payloads, and Mongoose model registry lookups.
 - Verification: `npx.cmd tsc --noEmit` and `npm.cmd run build` pass. ESLint passes on the changed typing surfaces with no errors. A full-repository lint run still reports legacy violations in unrelated API routes, forms, and components; the remaining typed-contract checklist item is intentionally open.
+
+### 28 December 2026 — Plan cross-check
+
+- Compared this plan with the current `product-improvement` HEAD (`46ba020`) and inspected the current package scripts, middleware, route-group layout, and representative API handlers.
+- Confirmed admin role checks exist in all four auth-user CRUD handlers. Confirmed recipe, note, and bookmark item handlers check the session and scope mutations to the owning user.
+- Corrected the next-phase priority: the unresolved Next.js 16 middleware convention, the UI's missing forgot-password endpoint, API validation/contract audit, and reload persistence checks should be handled before design-system/performance work.
+- No browser, database, or automated tests were run in this document cross-check. Reload persistence and complete API coverage remain unverified; existing historical build/type/lint results above are unchanged.

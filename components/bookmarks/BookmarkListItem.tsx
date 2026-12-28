@@ -43,10 +43,10 @@ export default function BookmarkListItem({
 
       {/* 3 dots menu */}
       <ThreeDotsMenu
-        onEdit={onEdit}
-        onDelete={onDelete}
+        onEdit={() => onEdit(item)}
+        onDelete={() => onDelete(item._id)}
         onFavorite={() => onFavorite(item._id)}
-        favorite={item.favorite}
+        favorite={item.favorite ?? false}
       />
     </div>
   );

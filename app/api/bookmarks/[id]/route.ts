@@ -195,12 +195,16 @@
  */
 
 import Bookmark from "@/models/Bookmark";
+import mongoose from "mongoose";
 import { connectDB } from "@/lib/mongodb";
 import { getSessionUser } from "@/lib/auth";
 import { errorResponse, successResponse } from "@/lib/api-response";
 import { logActivity } from "@/lib/activity-log";
 
-export async function PUT(req: Request, { params }: any) {
+export async function PUT(
+  req: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
@@ -208,13 +212,33 @@ export async function PUT(req: Request, { params }: any) {
     }
 
     await connectDB();
+    const { id } = await params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return errorResponse("Invalid bookmark ID", 400, "INVALID_BOOKMARK_ID");
+    }
     const body = await req.json();
+    const update: Record<string, unknown> = {};
+    for (const key of ["title", "link", "description", "category", "favorite"] as const) {
+      if (body?.[key] !== undefined) update[key] = body[key];
+    }
+    if (typeof update.title === "string" && !update.title.trim()) {
+      return errorResponse("Title cannot be empty", 400, "VALIDATION_ERROR");
+    }
+    if (typeof update.link === "string") {
+      try {
+        const url = new URL(update.link);
+        if (!["http:", "https:"].includes(url.protocol)) throw new Error("Invalid URL protocol");
+      } catch {
+        return errorResponse("A valid HTTP or HTTPS URL is required", 400, "VALIDATION_ERROR");
+      }
+    }
 
     const updated = await Bookmark.findOneAndUpdate(
-      { _id: params.id, createdBy: sessionUser._id },
-      body,
+      { _id: id, createdBy: sessionUser._id },
+      update,
       {
         new: true,
+        runValidators: true,
       }
     );
 
@@ -228,7 +252,10 @@ export async function PUT(req: Request, { params }: any) {
   }
 }
 
-export async function DELETE(req: Request, { params }: any) {
+export async function DELETE(
+  _req: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
@@ -237,8 +264,13 @@ export async function DELETE(req: Request, { params }: any) {
 
     await connectDB();
 
+    const { id } = await params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return errorResponse("Invalid bookmark ID", 400, "INVALID_BOOKMARK_ID");
+    }
+
     const deleted = await Bookmark.findOneAndDelete({
-      _id: params.id,
+      _id: id,
       createdBy: sessionUser._id,
     });
 

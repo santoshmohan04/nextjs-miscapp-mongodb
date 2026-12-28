@@ -15,7 +15,7 @@ import {
   REMOVE_AUTHUSER_SUCCESS,
   REMOVE_AUTHUSER_FAILURE,
 } from "./authuserstypes";
-import { IUser } from "@/models/User";
+import type { AuthUserInput } from "./types";
 
 // 🔹 FETCH all Auth Users (with pagination + search)
 export const fetchAuthUsers =
@@ -35,30 +35,32 @@ export const fetchAuthUsers =
 
 // 🔹 ADD new Auth User
 export const addAuthUser =
-  (userData: IUser) =>
+  (userData: AuthUserInput) =>
   async (dispatch: AppDispatch) => {
     try {
       dispatch({ type: ADD_AUTHUSER });
       const response = await axios.post(`/api/authusers`, userData, {
         withCredentials: true,
       });
-      dispatch({ type: ADD_AUTHUSER_SUCCESS, payload: response.data });
+      dispatch({ type: ADD_AUTHUSER_SUCCESS, payload: response.data.data });
     } catch (error: unknown) {
       dispatch({ type: ADD_AUTHUSER_FAILURE, payload: getErrorMessage(error, "Unable to add user") });
+      throw error;
     }
   };
 
 // 🔹 UPDATE existing Auth User
 export const updateAuthUser =
-  (id: string, updatedData: IUser) => async (dispatch: AppDispatch) => {
+  (id: string, updatedData: AuthUserInput) => async (dispatch: AppDispatch) => {
     try {
       dispatch({ type: UPDATE_AUTHUSER });
       const response = await axios.put(`/api/authusers/${id}`, updatedData, {
         withCredentials: true,
       });
-      dispatch({ type: UPDATE_AUTHUSER_SUCCESS, payload: response.data });
+      dispatch({ type: UPDATE_AUTHUSER_SUCCESS, payload: response.data.data });
     } catch (error: unknown) {
       dispatch({ type: UPDATE_AUTHUSER_FAILURE, payload: getErrorMessage(error, "Unable to update user") });
+      throw error;
     }
   };
 
@@ -70,5 +72,6 @@ export const removeAuthUser = (id: string) => async (dispatch: AppDispatch) => {
     dispatch({ type: REMOVE_AUTHUSER_SUCCESS, payload: id });
   } catch (error: unknown) {
     dispatch({ type: REMOVE_AUTHUSER_FAILURE, payload: getErrorMessage(error, "Unable to remove user") });
+    throw error;
   }
 };

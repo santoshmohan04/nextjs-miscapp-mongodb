@@ -279,19 +279,31 @@ export async function PUT(
 
     const body = await req.json();
 
-    const update: any = {
-      name: body.name,
-      email: body.email,
-      profilepic: body.profilepic,
-      updatedAt: new Date(),
-    };
+    const update: Record<string, unknown> = {};
+    if (body.name !== undefined) update.name = String(body.name).trim();
+    if (body.email !== undefined) update.email = String(body.email).trim().toLowerCase();
+    if (body.profilepic !== undefined) update.profilepic = body.profilepic;
 
     if (body.password) {
       update.password = await bcrypt.hash(body.password, 10);
     }
 
+    if (typeof update.name === "string" && !update.name) {
+      return errorResponse("Name cannot be empty", 400, "VALIDATION_ERROR");
+    }
+    if (typeof update.email === "string" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(update.email)) {
+      return errorResponse("A valid email is required", 400, "VALIDATION_ERROR");
+    }
+    if (body.password !== undefined) {
+      if (typeof body.password !== "string" || body.password.length < 8) {
+        return errorResponse("Password must be at least 8 characters", 400, "WEAK_PASSWORD");
+      }
+      update.password = await bcrypt.hash(body.password, 10);
+    }
+
     const updatedUser = await AuthUser.findByIdAndUpdate(id, update, {
       new: true,
+      runValidators: true,
     }).select("-password");
 
     if (!updatedUser) {
@@ -299,8 +311,8 @@ export async function PUT(
     }
 
     return successResponse(updatedUser);
-  } catch (err: any) {
-    return errorResponse(err.message, 500, "INTERNAL_SERVER_ERROR");
+  } catch {
+    return errorResponse("Failed to update user", 500, "AUTH_USER_UPDATE_FAILED");
   }
 }
 
@@ -335,7 +347,7 @@ export async function DELETE(
     }
 
     return successResponse({ message: "User deleted successfully" });
-  } catch (err: any) {
-    return errorResponse(err.message, 500, "INTERNAL_SERVER_ERROR");
+  } catch {
+    return errorResponse("Failed to delete user", 500, "AUTH_USER_DELETE_FAILED");
   }
 }

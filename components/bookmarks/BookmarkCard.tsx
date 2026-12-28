@@ -11,7 +11,7 @@ interface Props {
 
 export default function BookmarkCard({ item, onEdit, onDelete, onFavorite }: Props) {
   return (
-     <div className="card shadow-sm rounded overflow-hidden position-relative">
+     <div className="bookmark-card card shadow-sm rounded overflow-hidden position-relative">
       
       {/* Three dots */}
       <div className="position-absolute" style={{ right: 10, top: 10 }}>
@@ -19,7 +19,7 @@ export default function BookmarkCard({ item, onEdit, onDelete, onFavorite }: Pro
           onEdit={onEdit}
           onDelete={onDelete}
           onFavorite={() => onFavorite(item._id)}
-          favorite={item.favorite}
+          favorite={item.favorite ?? false}
         />
       </div>
 

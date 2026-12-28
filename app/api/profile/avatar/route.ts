@@ -92,8 +92,7 @@ export async function PUT(req: Request) {
       message: "Avatar updated successfully",
       avatarKey: updatedUser.avatarKey,
     });
-  } catch (err: any) {
-    console.error("Update avatar error:", err);
-    return errorResponse(err.message, 500, "INTERNAL_SERVER_ERROR");
+  } catch {
+    return errorResponse("Failed to update avatar", 500, "AVATAR_UPDATE_FAILED");
   }
 }

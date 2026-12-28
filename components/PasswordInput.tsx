@@ -3,8 +3,15 @@
 import { useState } from "react";
 import Form from "react-bootstrap/Form";
 import { EyeFill, EyeSlashFill } from "react-bootstrap-icons";
+import type { FieldError, UseFormRegisterReturn } from "react-hook-form";
 
-export default function PasswordInput({ register, error, placeholder }: any) {
+type PasswordInputProps = {
+  register: UseFormRegisterReturn;
+  error?: FieldError;
+  placeholder?: string;
+};
+
+export default function PasswordInput({ register, error, placeholder }: PasswordInputProps) {
   const [show, setShow] = useState(false);
 
   return (

@@ -51,7 +51,7 @@ export default function SignupForm() {
   /** ❗ Fix: Only trigger on error */
   useEffect(() => {
     if (error) {
-      showToast(error, "danger", 3000);
+      showToast(error, "danger");
     }
   }, [error]);
 

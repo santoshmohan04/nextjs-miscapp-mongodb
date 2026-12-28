@@ -129,8 +129,8 @@ export default function ProfilePage() {
       localStorage.setItem("loginUser", JSON.stringify(updatedUser));
 
       showToast("Avatar updated successfully!", "success");
-    } catch (error: any) {
-      showToast(error.message || "Failed to update avatar", "danger");
+    } catch (error: unknown) {
+      showToast(error instanceof Error ? error.message : "Failed to update avatar", "danger");
       throw error;
     }
   };

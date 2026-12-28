@@ -74,7 +74,7 @@ import ChatMessage from "@/models/ChatMessage";
 /**
  * Convert array of objects to CSV string
  */
-function convertToCSV(data: any[], type: string): string {
+function convertToCSV(data: Array<Record<string, unknown>>, type: string): string {
   if (!data || data.length === 0) {
     return `# ${type}\n(No data)\n\n`;
   }
@@ -130,7 +130,7 @@ export async function GET(req: NextRequest) {
     ]);
 
     // Get all chat messages for user's threads
-    const threadIds = chatThreads.map((thread: any) => thread._id);
+    const threadIds = chatThreads.map((thread) => thread._id);
     const chatMessages = await ChatMessage.find({
       threadId: { $in: threadIds },
     }).lean();
@@ -162,11 +162,11 @@ export async function GET(req: NextRequest) {
     if (format === "csv") {
       const csvContent = [
         convertToCSV([userData], "User Profile"),
-        convertToCSV(recipes, "Recipes"),
-        convertToCSV(bookmarks, "Bookmarks"),
-        convertToCSV(notes, "Notes"),
-        convertToCSV(chatThreads, "Chat Threads"),
-        convertToCSV(chatMessages, "Chat Messages"),
+        convertToCSV(recipes as unknown as Array<Record<string, unknown>>, "Recipes"),
+        convertToCSV(bookmarks as unknown as Array<Record<string, unknown>>, "Bookmarks"),
+        convertToCSV(notes as unknown as Array<Record<string, unknown>>, "Notes"),
+        convertToCSV(chatThreads as unknown as Array<Record<string, unknown>>, "Chat Threads"),
+        convertToCSV(chatMessages as unknown as Array<Record<string, unknown>>, "Chat Messages"),
       ].join("\n");
 
       return new Response(csvContent, {

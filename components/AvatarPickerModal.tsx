@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Modal, Button, Spinner } from "react-bootstrap";
 import Avatar from "./Avatar";
 import { AVAILABLE_AVATARS } from "@/lib/avatars";
@@ -26,12 +26,6 @@ export default function AvatarPickerModal({
     currentAvatarKey
   );
 
-  useEffect(() => {
-    if (show) {
-      setSelectedKey(currentAvatarKey);
-    }
-  }, [show, currentAvatarKey]);
-
   const handleSave = async () => {
     if (!selectedKey || loading) return;
 
@@ -49,7 +43,7 @@ export default function AvatarPickerModal({
   };
 
   return (
-    <Modal show={show} onHide={onClose} centered size="lg">
+    <Modal show={show} onShow={() => setSelectedKey(currentAvatarKey)} onHide={onClose} centered size="lg">
       <Modal.Header closeButton>
         <Modal.Title>Choose Your Avatar</Modal.Title>
       </Modal.Header>

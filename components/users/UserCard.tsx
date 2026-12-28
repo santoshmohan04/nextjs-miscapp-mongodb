@@ -2,8 +2,10 @@
 "use client";
 import { Card, Button } from "react-bootstrap";
 import { PencilSquare, Trash } from "react-bootstrap-icons";
+import type { AuthUser } from "@/store/authusers/types";
 
-export default function UserCard({ user, onEdit, onDelete }: any) {
+type Props = { user: AuthUser; onEdit: () => void; onDelete: () => void };
+export default function UserCard({ user, onEdit, onDelete }: Props) {
   return (
     <Card className="shadow-sm user-card h-100">
       <img

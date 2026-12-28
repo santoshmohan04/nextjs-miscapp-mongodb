@@ -11,7 +11,7 @@ import {
 } from "react-bootstrap";
 
 import { useState, useEffect } from "react";
-import { useDispatch } from "react-redux";
+import type { ChangeEvent, FormEvent } from "react";
 
 import {
   addAuthUser,
@@ -22,9 +22,12 @@ import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { storage } from "@/utils/firebaseConfig";
 
 import { useToast } from "@/components/ToastMessage";
+import { useAppDispatch } from "@/store/hooks";
+import type { AuthUser, AuthUserInput } from "@/store/authusers/types";
 
-export default function UserFormModal({ show, onHide, editingUser }: any) {
-  const dispatch = useDispatch<any>();
+type Props = { show: boolean; onHide: () => void; editingUser: AuthUser | null };
+export default function UserFormModal({ show, onHide, editingUser }: Props) {
+  const dispatch = useAppDispatch();
   const { showToast } = useToast();
 
   // ----------------------------
@@ -76,7 +79,7 @@ export default function UserFormModal({ show, onHide, editingUser }: any) {
   // ----------------------------
   // FILE HANDLER
   // ----------------------------
-  function handleFileChange(e: any) {
+  function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -87,7 +90,7 @@ export default function UserFormModal({ show, onHide, editingUser }: any) {
   // ----------------------------
   // SUBMIT HANDLER
   // ----------------------------
-  async function handleSubmit(e: any) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
     setSaving(true);
@@ -123,7 +126,7 @@ export default function UserFormModal({ show, onHide, editingUser }: any) {
       }
 
       // -------- Build Payload --------
-      const payload: any = {
+      const payload: AuthUserInput = {
         name: form.name,
         email: form.email,
         profilepic: profilePicURL,
@@ -150,7 +153,7 @@ export default function UserFormModal({ show, onHide, editingUser }: any) {
 
       onHide();
     } catch {
-      showToast("Something went wrong!", "danger");
+      showToast("Unable to save user", "danger");
     } finally {
       setSaving(false);
     }

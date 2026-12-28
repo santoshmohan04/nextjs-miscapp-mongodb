@@ -1,5 +1,5 @@
-const mongoose = require("mongoose");
-const { loadEnvConfig } = require("@next/env");
+import mongoose from "mongoose";
+import { loadEnvConfig } from "@next/env";
 
 loadEnvConfig(process.cwd());
 

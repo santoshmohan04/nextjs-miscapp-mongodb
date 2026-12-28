@@ -8,9 +8,7 @@ const jwtSecretKey = jwtSecret ? new TextEncoder().encode(jwtSecret) : null;
 async function isAuthenticated(req: NextRequest) {
   const token = req.cookies.get(TOKEN_COOKIE_NAME)?.value;
 
-  if (!token || !jwtSecretKey) {
-    return false;
-  }
+  if (!token || !jwtSecretKey) return false;
 
   try {
     await jwtVerify(token, jwtSecretKey);
@@ -20,24 +18,22 @@ async function isAuthenticated(req: NextRequest) {
   }
 }
 
-export async function middleware(req: NextRequest) {
-  const authenticated = await isAuthenticated(req);
-
-  if (authenticated) {
-    return NextResponse.next();
-  }
+export async function proxy(req: NextRequest) {
+  if (await isAuthenticated(req)) return NextResponse.next();
 
   const loginUrl = new URL("/auth", req.url);
-  const originalDestination = `${req.nextUrl.pathname}${req.nextUrl.search}`;
-  loginUrl.searchParams.set("redirect", originalDestination);
-
+  loginUrl.searchParams.set(
+    "redirect",
+    `${req.nextUrl.pathname}${req.nextUrl.search}`
+  );
   return NextResponse.redirect(loginUrl);
 }
 
 export const config = {
   matcher: [
+    "/home/:path*",
     "/recipes/:path*",
-    "/bookmarks/:path*",
+    "/bookmarkslist/:path*",
     "/chatapp/:path*",
     "/profile/:path*",
     "/authusers/:path*",

@@ -1,18 +1,26 @@
 "use client";
-import { useState, createContext, useContext } from "react";
+import { useState, createContext, useContext, type ReactNode } from "react";
 import { Toast, ToastContainer } from "react-bootstrap";
 
-const ToastContext = createContext<any>(null);
-export const useToast = () => useContext(ToastContext);
+type ToastVariant = "success" | "danger" | "warning" | "info";
+type ToastContextValue = {
+  showToast: (message: string, variant?: ToastVariant) => void;
+};
+const ToastContext = createContext<ToastContextValue | null>(null);
+export function useToast() {
+  const context = useContext(ToastContext);
+  if (!context) throw new Error("useToast must be used inside ToastProvider");
+  return context;
+}
 
-export function ToastProvider({ children }: any) {
+export function ToastProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState({
     show: false,
     message: "",
     variant: "success",
   });
 
-  const showToast = (message: string, variant: "success" | "danger" | "warning" | "info" = "success") => {
+  const showToast = (message: string, variant: ToastVariant = "success") => {
     setToast({ show: true, message, variant });
 
     setTimeout(() => {

@@ -47,7 +47,7 @@ export async function POST(req: Request) {
     });
 
     return res;
-  } catch (err: any) {
-    return errorResponse(err.message, 500, "INTERNAL_SERVER_ERROR");
+  } catch {
+    return errorResponse("Failed to sign in", 500, "LOGIN_FAILED");
   }
 }

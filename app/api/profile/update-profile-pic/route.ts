@@ -147,8 +147,7 @@ export async function PUT(req: Request) {
       message: "Profile picture updated successfully",
       profilepic: updatedUser.profilepic,
     });
-  } catch (err: any) {
-    console.error("Update profile pic error:", err);
-    return errorResponse(err.message, 500, "INTERNAL_SERVER_ERROR");
+  } catch {
+    return errorResponse("Failed to update profile picture", 500, "PROFILE_PICTURE_UPDATE_FAILED");
   }
 }

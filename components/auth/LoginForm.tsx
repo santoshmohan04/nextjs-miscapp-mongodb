@@ -42,14 +42,18 @@ export default function LoginForm() {
   /** 🔒 Redirect after login */
   useEffect(() => {
     if (isAuthenticated) {
-      router.push("/recipes");
+      const requested = new URLSearchParams(window.location.search).get("redirect");
+      const destination = requested?.startsWith("/") && !requested.startsWith("//")
+        ? requested
+        : "/home";
+      router.replace(destination);
     }
   }, [isAuthenticated, router]);
 
   /** ❗ Fix: Only depend on error, NOT showToast */
   useEffect(() => {
     if (error) {
-      showToast(error, "danger", 3000);
+      showToast(error, "danger");
     }
   }, [error]); // <= fixed dependency
 
@@ -60,7 +64,7 @@ export default function LoginForm() {
   return (
     <Form onSubmit={handleSubmit(onSubmit)}>
       {/* Email */}
-      <Form.Group className="mb-3">
+      <Form.Group className="mb-3" controlId="login-email">
         <Form.Label>Email</Form.Label>
         <Form.Control
           type="email"
@@ -75,7 +79,7 @@ export default function LoginForm() {
       </Form.Group>
 
       {/* Password */}
-      <Form.Group className="mb-4">
+      <Form.Group className="mb-4" controlId="login-password">
         <Form.Label>Password</Form.Label>
         <PasswordInput
           register={register("password")}
