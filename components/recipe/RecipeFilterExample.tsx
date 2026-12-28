@@ -105,7 +105,10 @@ export default function RecipeFilterExample() {
       setRecipes(Array.isArray(result.data) ? result.data : []);
       setTotalPages(result.meta?.totalPages ?? 1);
     } catch {
-      if (signal?.aborted) return;
+      if (signal?.aborted) {
+        lastFetchedQueryRef.current = null;
+        return;
+      }
       setError("Failed to fetch recipes");
       setRecipes([]);
       setTotalPages(1);
@@ -117,7 +120,10 @@ export default function RecipeFilterExample() {
   useEffect(() => {
     const controller = new AbortController();
     fetchRecipes(false, controller.signal);
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      lastFetchedQueryRef.current = null;
+    };
   }, [queryString]);
 
   const applyFilters = (event: FormEvent<HTMLFormElement>) => {

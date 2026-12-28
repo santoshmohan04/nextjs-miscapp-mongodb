@@ -44,7 +44,7 @@ export default function SignupForm() {
   /** 🔒 Redirect on signup success */
   useEffect(() => {
     if (isAuthenticated) {
-      router.push("/recipes");
+      router.replace("/home");
     }
   }, [isAuthenticated, router]);
 

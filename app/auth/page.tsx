@@ -25,6 +25,8 @@ export default function AuthPage() {
           onSelect={(k) => setKey(k || "login")}
           className="mb-3"
           justify
+          mountOnEnter
+          unmountOnExit
         >
           <Tab eventKey="login" title="Login">
             <Login />

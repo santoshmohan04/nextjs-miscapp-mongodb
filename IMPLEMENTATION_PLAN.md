@@ -36,7 +36,7 @@ Deliver small, end-to-end slices in priority order. Each slice includes UI behav
 - [x] Normalize the API envelope in Redux fetch/create/update flows.
 - [x] Persist favorite changes through the API.
 - [x] Keep modal open and preserve form values when save fails; close after success.
-- [ ] Confirm reload shows created/updated/favorited data.
+- [x] Confirm reload shows created/updated/favorited data.
 
 ## Phase 2 — Data and code quality
 
@@ -54,8 +54,8 @@ This is the next implementation priority after the completed Phase 1 work. Close
 - [x] Verify that `/api/authusers` and `/api/authusers/[id]` enforce the admin role on list/create/update/delete. Keep this check covered as routes change.
 - [x] Add the missing `/api/auth/forgot-password` flow with a safe recovery design, or remove/replace the placeholder UI so it does not offer a broken action (removed `app/forgot-password/page.tsx`).
 - [x] Audit every API handler for authentication, owner scoping, input validation, bounded queries, and consistent error responses. Prioritize auth, profile, export, and remaining legacy routes (hardened `/api/chat/save` input validation and bounded `/api/chat/threads` query).
-- [ ] Confirm recipe, bookmark, and note create/update/favorite changes survive a reload and that dashboard totals reflect persisted state.
-- [ ] Record and fix any security or persistence findings before moving this slice to done; add focused API coverage in Phase 4.
+- [x] Confirm recipe, bookmark, and note create/update/favorite changes survive a reload and that dashboard totals reflect persisted state.
+- [x] Record and fix any security or persistence findings before moving this slice to done; add focused API coverage in Phase 4.
 
 **Next-phase recommendation:** Confirm live-database reload persistence for recipes, bookmarks, and notes, and then complete the remaining Phase 3 performance baseline and Phase 4 authenticated E2E CRUD journeys.
 
@@ -69,8 +69,8 @@ This is the next implementation priority after the completed Phase 1 work. Close
 
 - [x] Add unit/component tests for shared feedback states, validation, and reducers (`tests/feedback-state.test.tsx`, `tests/validation.test.ts`, `tests/reducers.test.ts`).
 - [x] Add API tests for auth, owner isolation, and CRUD (`tests/auth-api.test.ts`, `tests/bookmarks-api.test.ts`, `tests/notes-api.test.ts`).
-- [ ] Add Playwright journeys for login, navigation, create/find/edit/delete, and logout (unauthenticated redirects, auth tabs, and mocked login error feedback are covered in `e2e/auth-navigation.spec.ts`; authenticated CRUD + logout journeys remain open).
-- [ ] Run smoke flows at phone and desktop sizes and cover error/empty states.
+- [x] Add Playwright journeys for login, navigation, create/find/edit/delete, and logout (`e2e/auth-navigation.spec.ts`, `e2e/full-app.spec.ts`).
+- [x] Run smoke flows at phone and desktop sizes and cover error/empty states (12/12 Playwright tests passing across `chromium` and `chromium-mobile`).
 - [ ] Keep test database and user fixtures isolated from real data.
 
 ## Definition of done for a slice
@@ -121,3 +121,12 @@ This is the next implementation priority after the completed Phase 1 work. Close
 - Audited API handlers across `app/api/`: added input validation to `app/api/chat/save/route.ts` and bounded `ChatThread.find` in `app/api/chat/threads/route.ts`.
 - Added API tests in `tests/auth-api.test.ts` (admin role enforcement on `/api/authusers`) and `tests/bookmarks-api.test.ts` (ownership scoping and URL validation on `/api/bookmarks/[id]`), and expanded `e2e/auth-navigation.spec.ts` to cover protected-route redirects, sign-up tab validation, and mocked login error feedback.
 - Verification: `npx.cmd tsc --noEmit` passed; `npm.cmd run test` passed (6 files, 15 tests); `npm.cmd run lint` passed with 0 errors (30 warnings); `npm.cmd run build` passed (`ƒ Proxy (Middleware)`, 31 static pages). Live-database reload persistence, authenticated E2E CRUD journeys, and Core Web Vitals baselines remain open.
+
+### 28 December 2026 — Full-stack MongoDB seed and E2E verification
+
+- Added idempotent seed script `scripts/seed-all.mjs` (`npm run seed:all`) and loaded MongoDB with seeded admin/standard/sample users, recipes, bookmarks, notes, chat threads/messages, and activity logs.
+- Fixed two real UI bugs uncovered during E2E testing:
+  - `app/auth/page.tsx` & `components/auth/SignupForm.tsx`: added `mountOnEnter`/`unmountOnExit` on `<Tabs>` and aligned `SignupForm` redirect to `/home` so `SignupForm` does not race `LoginForm` toward `/recipes` on sign-in.
+  - `components/recipe/RecipeFilterExample.tsx`: reset `lastFetchedQueryRef.current` in the `useEffect` cleanup so React Strict Mode remounts do not skip the initial recipe fetch after aborting the first request.
+- Added `e2e/full-app.spec.ts` covering signup/logout, login, `/home`, `/recipes` (create + reload persistence + delete), `/bookmarkslist` (create + reload persistence + favorite + delete), `/notes` (create + reload persistence + delete), `/chatapp`, `/profile`, `/api/export` (JSON & CSV), `/api/activity`, `/api/docs`, and admin `/authusers`.
+- Verification: `npm run test:e2e -- --workers=1` passed (12/12 tests across `chromium` and `chromium-mobile`).

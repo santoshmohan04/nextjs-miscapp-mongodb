@@ -18,9 +18,9 @@ test("sign in and sign up tabs are usable at desktop and phone sizes", async ({ 
     await page.locator("body").evaluate((el) => el.clientWidth)
   );
 
-  await page.getByRole("tab", { name: "Sign Up" }).click();
-  await expect(page.getByLabel("Full Name")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Create Account" })).toBeDisabled();
+  await page.getByRole("tab", { name: "Signup" }).click();
+  await expect(page.getByPlaceholder("Enter your name")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Signup" })).toBeDisabled();
 });
 
 test("login error state displays feedback without navigating", async ({ page }) => {
@@ -28,7 +28,7 @@ test("login error state displays feedback without navigating", async ({ page }) 
     await route.fulfill({
       status: 401,
       contentType: "application/json",
-      body: JSON.stringify({ success: false, message: "Invalid credentials", code: "INVALID_CREDENTIALS" }),
+      body: JSON.stringify({ success: false, error: { message: "Invalid credentials", code: "INVALID_CREDENTIALS" } }),
     });
   });
 

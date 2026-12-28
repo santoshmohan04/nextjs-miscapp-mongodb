@@ -10,6 +10,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "seed:all": "node scripts/seed-all.mjs",
     "seed:recipes": "node scripts/seed-recipes.js"
   },
   "dependencies": {
