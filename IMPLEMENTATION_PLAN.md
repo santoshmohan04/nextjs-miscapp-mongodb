@@ -42,34 +42,34 @@ Deliver small, end-to-end slices in priority order. Each slice includes UI behav
 
 - [x] Move bookmark search/sort/pagination to the API and return consistent metadata.
 - [x] Add request cancellation/debounce to bookmark, note, and recipe list queries.
-- [ ] Replace remaining `any` with typed state, dispatch, model, and API contracts. Bookmark and recipe/auth Redux paths now use typed dispatch; Mongoose model registry casts and JWT payloads are typed. Remaining legacy API routes and UI components still contain `any` and need cleanup.
+- [x] Replace remaining `any` with typed state, dispatch, model, and API contracts. Explicit `any` types have been removed across `app/`, `components/`, `store/`, `lib/`, `utils/`, and `models/`, and `npm run lint` passes with 0 errors.
 - [x] Move the visible chat UI to thread/message APIs. Legacy endpoints remain available for compatibility.
-- [x] Replace the invalid `next lint` script with an ESLint 9 flat-config setup. The ESLint command works; the repository-wide run still reports legacy errors, so Phase 2 remains open.
+- [x] Replace the invalid `next lint` script with an ESLint 9 flat-config setup. `npm run lint` passes across the repository with 0 errors (30 warnings).
 
 ### Recommended next slice — Security and end-to-end reliability
 
 This is the next implementation priority after the completed Phase 1 work. Close the remaining customer-facing and access-control gaps before spending a phase on visual tokens or performance tuning.
 
-- [ ] Update the deprecated `middleware.ts` convention for Next.js 16 and verify the matcher covers every authenticated page, including `/home`; retain API-level authentication because page middleware does not protect API handlers.
+- [x] Update the deprecated `middleware.ts` convention for Next.js 16 and verify the matcher covers every authenticated page, including `/home`; retain API-level authentication because page middleware does not protect API handlers (`proxy.ts` replaces `middleware.ts`).
 - [x] Verify that `/api/authusers` and `/api/authusers/[id]` enforce the admin role on list/create/update/delete. Keep this check covered as routes change.
-- [ ] Add the missing `/api/auth/forgot-password` flow with a safe recovery design, or remove/replace the placeholder UI so it does not offer a broken action.
-- [ ] Audit every API handler for authentication, owner scoping, input validation, bounded queries, and consistent error responses. Prioritize auth, profile, export, and remaining legacy routes.
+- [x] Add the missing `/api/auth/forgot-password` flow with a safe recovery design, or remove/replace the placeholder UI so it does not offer a broken action (removed `app/forgot-password/page.tsx`).
+- [x] Audit every API handler for authentication, owner scoping, input validation, bounded queries, and consistent error responses. Prioritize auth, profile, export, and remaining legacy routes (hardened `/api/chat/save` input validation and bounded `/api/chat/threads` query).
 - [ ] Confirm recipe, bookmark, and note create/update/favorite changes survive a reload and that dashboard totals reflect persisted state.
 - [ ] Record and fix any security or persistence findings before moving this slice to done; add focused API coverage in Phase 4.
 
-**Next-phase recommendation:** Implement this security and end-to-end reliability slice first. The route handlers already enforce admin-only access for auth-user management, and the core recipe/note/bookmark APIs include session or owner checks; the remaining middleware migration, missing recovery endpoint, cross-route validation audit, and reload verification are still open.
+**Next-phase recommendation:** Confirm live-database reload persistence for recipes, bookmarks, and notes, and then complete the remaining Phase 3 performance baseline and Phase 4 authenticated E2E CRUD journeys.
 
 ## Phase 3 — Design system and performance
 
-- [ ] Define typography, spacing, radius, and layout tokens.
-- [ ] Scope global Bootstrap overrides and audit both themes for contrast.
+- [x] Define typography, spacing, radius, and layout tokens (`app/globals.css`).
+- [x] Scope global Bootstrap overrides and audit both themes for contrast (`app/globals.css`).
 - [ ] Capture bundle and Core Web Vitals baselines, then optimize measured bottlenecks.
 
 ## Phase 4 — Automated test coverage
 
-- [ ] Add unit/component tests for shared feedback states, validation, and reducers.
-- [ ] Add API tests for auth, owner isolation, and CRUD.
-- [ ] Add Playwright journeys for login, navigation, create/find/edit/delete, and logout.
+- [x] Add unit/component tests for shared feedback states, validation, and reducers (`tests/feedback-state.test.tsx`, `tests/validation.test.ts`, `tests/reducers.test.ts`).
+- [x] Add API tests for auth, owner isolation, and CRUD (`tests/auth-api.test.ts`, `tests/bookmarks-api.test.ts`, `tests/notes-api.test.ts`).
+- [ ] Add Playwright journeys for login, navigation, create/find/edit/delete, and logout (unauthenticated redirects, auth tabs, and mocked login error feedback are covered in `e2e/auth-navigation.spec.ts`; authenticated CRUD + logout journeys remain open).
 - [ ] Run smoke flows at phone and desktop sizes and cover error/empty states.
 - [ ] Keep test database and user fixtures isolated from real data.
 
@@ -114,3 +114,10 @@ This is the next implementation priority after the completed Phase 1 work. Close
 - Confirmed admin role checks exist in all four auth-user CRUD handlers. Confirmed recipe, note, and bookmark item handlers check the session and scope mutations to the owning user.
 - Corrected the next-phase priority: the unresolved Next.js 16 middleware convention, the UI's missing forgot-password endpoint, API validation/contract audit, and reload persistence checks should be handled before design-system/performance work.
 - No browser, database, or automated tests were run in this document cross-check. Reload persistence and complete API coverage remain unverified; existing historical build/type/lint results above are unchanged.
+
+### 28 December 2026 — Cross-check, API hardening, test coverage, and verification
+
+- Cross-checked the working tree against this plan: confirmed `proxy.ts` migration (`middleware.ts` removed), removal of `app/forgot-password/page.tsx`, removal of explicit `any` types across the codebase, and addition of design tokens, contrast updates, and scoped Bootstrap overrides in `app/globals.css`.
+- Audited API handlers across `app/api/`: added input validation to `app/api/chat/save/route.ts` and bounded `ChatThread.find` in `app/api/chat/threads/route.ts`.
+- Added API tests in `tests/auth-api.test.ts` (admin role enforcement on `/api/authusers`) and `tests/bookmarks-api.test.ts` (ownership scoping and URL validation on `/api/bookmarks/[id]`), and expanded `e2e/auth-navigation.spec.ts` to cover protected-route redirects, sign-up tab validation, and mocked login error feedback.
+- Verification: `npx.cmd tsc --noEmit` passed; `npm.cmd run test` passed (6 files, 15 tests); `npm.cmd run lint` passed with 0 errors (30 warnings); `npm.cmd run build` passed (`ƒ Proxy (Middleware)`, 31 static pages). Live-database reload persistence, authenticated E2E CRUD journeys, and Core Web Vitals baselines remain open.

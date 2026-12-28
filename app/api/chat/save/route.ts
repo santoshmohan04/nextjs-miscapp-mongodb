@@ -12,11 +12,16 @@ export async function POST(req: Request) {
       return errorResponse("Unauthorized", 401, "UNAUTHORIZED");
     }
 
-    const msg = await req.json();
+    const body = await req.json();
+    const sender = typeof body?.sender === "string" ? body.sender.trim() : "";
+    const text = typeof body?.text === "string" ? body.text.trim() : "";
+    if (!sender || !text) {
+      return errorResponse("sender and text are required", 400, "VALIDATION_ERROR");
+    }
 
     await ChatHistory.findOneAndUpdate(
       { userId: user._id },
-      { $push: { messages: msg } },
+      { $push: { messages: { sender, text, createdAt: new Date() } } },
       { upsert: true }
     );
 

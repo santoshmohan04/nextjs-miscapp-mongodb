@@ -14,6 +14,7 @@ export async function GET() {
 
     const threads = await ChatThread.find({ userId: user._id })
       .sort({ lastMessageAt: -1 })
+      .limit(100)
       .lean();
 
     return successResponse(threads, { count: threads.length });
