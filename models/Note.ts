@@ -45,12 +45,8 @@ const NoteSchema = new Schema<INoteDocument>(
   { timestamps: true }
 );
 
-let Note: Model<INoteDocument>;
-
-if ((mongoose.models as any).Note) {
-  Note = mongoose.models.Note as Model<INoteDocument>;
-} else {
-  Note = mongoose.model<INoteDocument>("Note", NoteSchema);
-}
+const Note: Model<INoteDocument> =
+  (mongoose.models.Note as Model<INoteDocument> | undefined) ??
+  mongoose.model<INoteDocument>("Note", NoteSchema);
 
 export default Note;

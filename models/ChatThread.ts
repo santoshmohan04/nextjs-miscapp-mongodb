@@ -38,12 +38,8 @@ const ChatThreadSchema = new Schema<IChatThreadDocument>(
 
 ChatThreadSchema.index({ userId: 1, lastMessageAt: -1 });
 
-let ChatThread: Model<IChatThreadDocument>;
-
-if ((mongoose.models as any).ChatThread) {
-  ChatThread = mongoose.models.ChatThread as Model<IChatThreadDocument>;
-} else {
-  ChatThread = mongoose.model<IChatThreadDocument>("ChatThread", ChatThreadSchema);
-}
+const ChatThread: Model<IChatThreadDocument> =
+  (mongoose.models.ChatThread as Model<IChatThreadDocument> | undefined) ??
+  mongoose.model<IChatThreadDocument>("ChatThread", ChatThreadSchema);
 
 export default ChatThread;

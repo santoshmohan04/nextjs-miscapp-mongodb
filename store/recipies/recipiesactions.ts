@@ -13,16 +13,17 @@ import {
   UPDATE_RECIPE_FAILURE,
 } from "./recipiestypes";
 import axios from "axios";
-import { Dispatch } from "redux";
+import type { AppDispatch } from "@/store/store";
+import { getErrorMessage } from "@/lib/error-message";
 
 // FETCH RECIPES
-export const fetchRecipes = () => async (dispatch: Dispatch) => {
+export const fetchRecipes = () => async (dispatch: AppDispatch) => {
   try {
     dispatch({ type: FETCH_RECIPES });
     const response = await axios.get(`api/recipes`, { withCredentials: true });
     dispatch({ type: FETCH_RECIPES_SUCCESS, payload: response.data.data });
-  } catch (error: any) {
-    dispatch({ type: FETCH_RECIPES_FAILURE, payload: error.message });
+  } catch (error: unknown) {
+    dispatch({ type: FETCH_RECIPES_FAILURE, payload: getErrorMessage(error, "Unable to load recipes") });
   }
 };
 
@@ -34,26 +35,26 @@ export const addRecipe =
     imagePath: string;
     ingredients: { name: string; amount: number }[];
   }) =>
-  async (dispatch: Dispatch) => {
+  async (dispatch: AppDispatch) => {
     try {
       dispatch({ type: ADD_RECIPE });
       const response = await axios.post(`api/recipes`, recipeData, { withCredentials: true });
       dispatch({ type: ADD_RECIPE_SUCCESS, payload: response.data.data });
       return response.data.data;
-    } catch (error: any) {
-      dispatch({ type: ADD_RECIPE_FAILURE, payload: error.message });
+    } catch (error: unknown) {
+      dispatch({ type: ADD_RECIPE_FAILURE, payload: getErrorMessage(error, "Unable to add recipe") });
       throw error;
     }
   };
 
 // REMOVE RECIPE
-export const removeRecipe = (id: string) => async (dispatch: Dispatch) => {
+export const removeRecipe = (id: string) => async (dispatch: AppDispatch) => {
   try {
     dispatch({ type: REMOVE_RECIPE });
     await axios.delete(`api/recipes/${id}`, { withCredentials: true });
     dispatch({ type: REMOVE_RECIPE_SUCCESS, payload: id });
-  } catch (error: any) {
-    dispatch({ type: REMOVE_RECIPE_FAILURE, payload: error.message });
+  } catch (error: unknown) {
+    dispatch({ type: REMOVE_RECIPE_FAILURE, payload: getErrorMessage(error, "Unable to remove recipe") });
   }
 };
 
@@ -68,14 +69,14 @@ export const updateRecipe =
       ingredients: { name: string; amount: number }[];
     }
   ) =>
-  async (dispatch: Dispatch) => {
+  async (dispatch: AppDispatch) => {
     try {
       dispatch({ type: UPDATE_RECIPE });
       const response = await axios.put(`api/recipes/${id}`, updatedData, { withCredentials: true });
       dispatch({ type: UPDATE_RECIPE_SUCCESS, payload: response.data.data });
       return response.data.data;
-    } catch (error: any) {
-      dispatch({ type: UPDATE_RECIPE_FAILURE, payload: error.message });
+    } catch (error: unknown) {
+      dispatch({ type: UPDATE_RECIPE_FAILURE, payload: getErrorMessage(error, "Unable to update recipe") });
       throw error;
     }
   };

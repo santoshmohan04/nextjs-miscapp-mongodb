@@ -42,9 +42,9 @@ Deliver small, end-to-end slices in priority order. Each slice includes UI behav
 
 - [x] Move bookmark search/sort/pagination to the API and return consistent metadata.
 - [x] Add request cancellation/debounce to bookmark, note, and recipe list queries.
-- [ ] Replace remaining `any` with typed state, dispatch, model, and API contracts. Bookmark Redux actions and the bookmark UI now use typed state/dispatch; other modules remain.
+- [ ] Replace remaining `any` with typed state, dispatch, model, and API contracts. Bookmark and recipe/auth Redux paths now use typed dispatch; Mongoose model registry casts and JWT payloads are typed. Remaining legacy API routes and UI components still contain `any` and need cleanup.
 - [x] Move the visible chat UI to thread/message APIs. Legacy endpoints remain available for compatibility.
-- [x] Replace the invalid `next lint` script with an ESLint 9 flat-config setup. Full-repository lint still reports existing violations; targeted changed-file lint is clean of errors.
+- [x] Replace the invalid `next lint` script with an ESLint 9 flat-config setup. The ESLint command works; the repository-wide run still reports legacy errors, so Phase 2 remains open.
 
 ## Phase 3 — Design system and performance
 
@@ -89,3 +89,9 @@ Deliver small, end-to-end slices in priority order. Each slice includes UI behav
 - Added debounced/cancellable list requests for bookmarks and notes, plus cancellation for recipe requests.
 - Added typed bookmark Redux dispatch/state and updated the ESLint 9 command/config. A whole-repository lint run exposes existing type/lint debt; targeted lint on the main changed surfaces reports no errors.
 - Verification: TypeScript check and production build passed after route migration. Manual phone/desktop interaction and automated E2E remain outstanding because no browser test suite is configured.
+
+### 24 December 2026 — Phase 2 typing follow-up
+
+- Added a shared `unknown`-safe API error formatter and removed untyped dispatch/error handling from auth and recipe Redux actions.
+- Typed recipe reducer payloads, recipe list dispatch/selectors, JWT signing payloads, and Mongoose model registry lookups.
+- Verification: `npx.cmd tsc --noEmit` and `npm.cmd run build` pass. ESLint passes on the changed typing surfaces with no errors. A full-repository lint run still reports legacy violations in unrelated API routes, forms, and components; the remaining typed-contract checklist item is intentionally open.

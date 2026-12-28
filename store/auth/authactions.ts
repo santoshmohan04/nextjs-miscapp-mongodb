@@ -18,30 +18,28 @@ import {
 } from "./authtypes";
 
 import axios from "axios";
-import { Dispatch } from "redux";
+import { AppDispatch } from "@/store/store";
+import { IAuthUser } from "./authreducers";
+import { getErrorMessage } from "@/lib/error-message";
 
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { storage } from "@/utils/firebaseConfig";
 
-const unwrapApiData = <T = any>(responseData: any): T => {
+const unwrapApiData = <T,>(responseData: unknown): T => {
   if (responseData && typeof responseData === "object" && "data" in responseData) {
-    return responseData.data as T;
+    return (responseData as { data: T }).data;
   }
 
   return responseData as T;
 };
 
-const getApiErrorMessage = (error: any, fallback: string) =>
-  error?.response?.data?.error?.message ||
-  error?.response?.data?.message ||
-  error?.message ||
-  fallback;
+type AuthApiPayload = { message?: string; user?: IAuthUser & { password?: string } };
 
 /* -------------------------------------------------------------------------- */
 /*                               LOGIN ACTION                                  */
 /* -------------------------------------------------------------------------- */
 export const loginRequest =
-  (email: string, password: string) => async (dispatch: Dispatch) => {
+  (email: string, password: string) => async (dispatch: AppDispatch) => {
     try {
       dispatch({ type: LOGIN_REQUEST });
 
@@ -51,10 +49,11 @@ export const loginRequest =
         { withCredentials: true }
       );
 
-      const payload = unwrapApiData<{ message?: string; user?: any }>(data);
+      const payload = unwrapApiData<AuthApiPayload>(data);
 
       if (payload?.user) {
-        const { password: _pw, ...safeUser } = payload.user;
+        const safeUser = { ...payload.user };
+        delete safeUser.password;
 
         localStorage.setItem("loginUser", JSON.stringify(safeUser));
 
@@ -65,10 +64,10 @@ export const loginRequest =
           payload: payload?.message || "Unexpected login response",
         });
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       dispatch({
         type: LOGIN_FAILURE,
-        payload: getApiErrorMessage(error, "Login failed"),
+        payload: getErrorMessage(error, "Login failed"),
       });
     }
   };
@@ -78,7 +77,7 @@ export const loginRequest =
 /* -------------------------------------------------------------------------- */
 export const registerUser =
   (name: string, email: string, password: string) =>
-  async (dispatch: Dispatch) => {
+  async (dispatch: AppDispatch) => {
     try {
       dispatch({ type: REGISTER_REQUEST });
 
@@ -88,10 +87,11 @@ export const registerUser =
         { withCredentials: true }
       );
 
-      const payload = unwrapApiData<{ message?: string; user?: any }>(data);
+      const payload = unwrapApiData<AuthApiPayload>(data);
 
       if (payload?.user) {
-        const { password: _pw, ...safeUser } = payload.user;
+        const safeUser = { ...payload.user };
+        delete safeUser.password;
 
         localStorage.setItem("loginUser", JSON.stringify(safeUser));
 
@@ -102,10 +102,10 @@ export const registerUser =
           payload: payload?.message || "Unexpected registration response",
         });
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       dispatch({
         type: REGISTER_FAILURE,
-        payload: getApiErrorMessage(error, "Registration failed"),
+        payload: getErrorMessage(error, "Registration failed"),
       });
     }
   };
@@ -113,7 +113,7 @@ export const registerUser =
 /* -------------------------------------------------------------------------- */
 /*                                 LOGOUT                                      */
 /* -------------------------------------------------------------------------- */
-export const logoutUser = (router: any) => async (dispatch: Dispatch) => {
+export const logoutUser = (router: { push: (href: string) => void }) => async (dispatch: AppDispatch) => {
   try {
     dispatch({ type: LOGOUT_REQUEST });
 
@@ -123,10 +123,10 @@ export const logoutUser = (router: any) => async (dispatch: Dispatch) => {
 
     dispatch({ type: LOGOUT_SUCCESS });
     router.push("/auth");
-  } catch (error: any) {
+  } catch (error: unknown) {
     dispatch({
       type: LOGOUT_FAILURE,
-      payload: getApiErrorMessage(error, "Logout failed"),
+      payload: getErrorMessage(error, "Logout failed"),
     });
   }
 };
@@ -134,7 +134,7 @@ export const logoutUser = (router: any) => async (dispatch: Dispatch) => {
 /* -------------------------------------------------------------------------- */
 /*                           UPLOAD PROFILE PICTURE                             */
 /* -------------------------------------------------------------------------- */
-export const uploadProfilePic = (file: File) => async (dispatch: Dispatch) => {
+export const uploadProfilePic = (file: File) => async (dispatch: AppDispatch) => {
   try {
     dispatch({ type: UPLOAD_PROFILEPIC_REQUEST });
 
@@ -156,10 +156,10 @@ export const uploadProfilePic = (file: File) => async (dispatch: Dispatch) => {
     const storedUser = JSON.parse(localStorage.getItem("loginUser") || "{}");
     storedUser.profilepic = downloadURL;
     localStorage.setItem("loginUser", JSON.stringify(storedUser));
-  } catch (error: any) {
+  } catch (error: unknown) {
     dispatch({
       type: UPLOAD_PROFILEPIC_FAILURE,
-      payload: getApiErrorMessage(error, "Profile pic update failed"),
+      payload: getErrorMessage(error, "Profile pic update failed"),
     });
   }
 };
@@ -169,7 +169,7 @@ export const uploadProfilePic = (file: File) => async (dispatch: Dispatch) => {
 /* -------------------------------------------------------------------------- */
 export const changePassword =
   (currentPassword: string, newPassword: string, confirmPassword: string) =>
-  async (dispatch: Dispatch) => {
+  async (dispatch: AppDispatch) => {
     try {
       dispatch({ type: CHANGE_PASSWORD_REQUEST });
 
@@ -187,8 +187,8 @@ export const changePassword =
       });
 
       return payload?.message;
-    } catch (error: any) {
-      const message = getApiErrorMessage(error, "Password update failed");
+    } catch (error: unknown) {
+      const message = getErrorMessage(error, "Password update failed");
       dispatch({
         type: CHANGE_PASSWORD_FAILURE,
         payload: message,
@@ -197,13 +197,13 @@ export const changePassword =
     }
   };
 
-export const clearPasswordMessages = () => (dispatch: Dispatch) =>
+export const clearPasswordMessages = () => (dispatch: AppDispatch) =>
   dispatch({ type: CLEAR_PASSWORD_MESSAGES });
 
 /* -------------------------------------------------------------------------- */
 /*                           RESTORE SESSION (Persist Login)                   */
 /* -------------------------------------------------------------------------- */
-export const restoreSession = () => async (dispatch: Dispatch) => {
+export const restoreSession = () => async (dispatch: AppDispatch) => {
   try {
     dispatch({ type: LOGIN_REQUEST });
 
@@ -214,7 +214,7 @@ export const restoreSession = () => async (dispatch: Dispatch) => {
     if (!res.ok) throw new Error("Not logged in");
 
     const responseData = await res.json();
-    const payload = unwrapApiData<{ user?: any }>(responseData);
+    const payload = unwrapApiData<{ user?: IAuthUser }>(responseData);
     const { user } = payload || {};
 
     if (!user) throw new Error("Invalid session");

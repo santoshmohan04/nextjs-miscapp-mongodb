@@ -65,12 +65,8 @@ const ActivityLogSchema = new Schema<IActivityLogDocument>(
 
 ActivityLogSchema.index({ userId: 1, createdAt: -1 });
 
-let ActivityLog: Model<IActivityLogDocument>;
-
-if ((mongoose.models as any).ActivityLog) {
-  ActivityLog = mongoose.models.ActivityLog as Model<IActivityLogDocument>;
-} else {
-  ActivityLog = mongoose.model<IActivityLogDocument>("ActivityLog", ActivityLogSchema);
-}
+const ActivityLog: Model<IActivityLogDocument> =
+  (mongoose.models.ActivityLog as Model<IActivityLogDocument> | undefined) ??
+  mongoose.model<IActivityLogDocument>("ActivityLog", ActivityLogSchema);
 
 export default ActivityLog;

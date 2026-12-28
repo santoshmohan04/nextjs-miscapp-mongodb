@@ -37,12 +37,8 @@ BookmarkSchema.index({ createdBy: 1, updatedAt: -1 });
 BookmarkSchema.index({ createdBy: 1, favorite: -1, updatedAt: -1 });
 
 // ✅ Turbopack-safe model creation (NO UNION TYPE)
-let Bookmark: Model<IBookmarkDocument>;
-
-if ((mongoose.models as any).Bookmark) {
-  Bookmark = mongoose.models.Bookmark as Model<IBookmarkDocument>;
-} else {
-  Bookmark = mongoose.model<IBookmarkDocument>("Bookmark", BookmarkSchema);
-}
+const Bookmark: Model<IBookmarkDocument> =
+  (mongoose.models.Bookmark as Model<IBookmarkDocument> | undefined) ??
+  mongoose.model<IBookmarkDocument>("Bookmark", BookmarkSchema);
 
 export default Bookmark;

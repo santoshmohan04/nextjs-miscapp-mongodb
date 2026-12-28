@@ -11,7 +11,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (hasRestoredSession.current) return;
     hasRestoredSession.current = true;
-    store.dispatch<any>(restoreSession());
+    store.dispatch(restoreSession());
   }, []);
 
   return <Provider store={store}>{children}</Provider>;

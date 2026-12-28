@@ -73,12 +73,8 @@ const RecipeSchema = new Schema<IRecipeDocument>(
 RecipeSchema.index({ createdBy: 1, name: 1 });
 RecipeSchema.index({ createdBy: 1, favorite: 1, updatedAt: -1 });
 
-let Recipe: Model<IRecipeDocument>;
-
-if ((mongoose.models as any).Recipe) {
-  Recipe = mongoose.models.Recipe as Model<IRecipeDocument>;
-} else {
-  Recipe = mongoose.model<IRecipeDocument>("Recipe", RecipeSchema);
-}
+const Recipe: Model<IRecipeDocument> =
+  (mongoose.models.Recipe as Model<IRecipeDocument> | undefined) ??
+  mongoose.model<IRecipeDocument>("Recipe", RecipeSchema);
 
 export { Recipe };

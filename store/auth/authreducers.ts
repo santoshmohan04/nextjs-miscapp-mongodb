@@ -44,7 +44,9 @@ const initialState: AuthState = {
   successMessage: null,
 };
 
-const authReducer = (state = initialState, action: any): AuthState => {
+type AuthAction = { type: string; payload?: unknown };
+
+const authReducer = (state = initialState, action: AuthAction): AuthState => {
   switch (action.type) {
     /* --------------------------------- LOGIN --------------------------------- */
     case LOGIN_REQUEST:
@@ -59,7 +61,7 @@ const authReducer = (state = initialState, action: any): AuthState => {
         ...state,
         loading: false,
         isAuthenticated: true,
-        user: action.payload,
+        user: action.payload as IAuthUser,
         error: null,
       };
 
@@ -67,7 +69,7 @@ const authReducer = (state = initialState, action: any): AuthState => {
       return {
         ...state,
         loading: false,
-        error: action.payload,
+        error: String(action.payload ?? "Login failed"),
       };
 
     /* --------------------------------- LOGOUT -------------------------------- */
@@ -91,7 +93,7 @@ const authReducer = (state = initialState, action: any): AuthState => {
       return {
         ...state,
         loading: false,
-        error: action.payload,
+        error: String(action.payload ?? "Logout failed"),
       };
 
     /* ------------------------------- REGISTER -------------------------------- */
@@ -103,12 +105,12 @@ const authReducer = (state = initialState, action: any): AuthState => {
         ...state,
         loading: false,
         isAuthenticated: true,
-        user: action.payload,
+        user: action.payload as IAuthUser,
         error: null,
       };
 
     case REGISTER_FAILURE:
-      return { ...state, loading: false, error: action.payload };
+      return { ...state, loading: false, error: String(action.payload ?? "Registration failed") };
 
     /* --------------------------- UPLOAD PROFILE PIC --------------------------- */
     case UPLOAD_PROFILEPIC_REQUEST:
@@ -119,13 +121,13 @@ const authReducer = (state = initialState, action: any): AuthState => {
         ...state,
         loading: false,
         user: state.user
-          ? { ...state.user, profilepic: action.payload.profilepic }
+          ? { ...state.user, profilepic: (action.payload as { profilepic?: string }).profilepic }
           : null,
         successMessage: "Profile picture updated",
       };
 
     case UPLOAD_PROFILEPIC_FAILURE:
-      return { ...state, loading: false, error: action.payload };
+      return { ...state, loading: false, error: String(action.payload ?? "Profile picture update failed") };
 
     /* ----------------------------- CHANGE PASSWORD ---------------------------- */
     case CHANGE_PASSWORD_REQUEST:
@@ -135,7 +137,7 @@ const authReducer = (state = initialState, action: any): AuthState => {
       return {
         ...state,
         loading: false,
-        successMessage: action.payload,
+        successMessage: typeof action.payload === "string" ? action.payload : null,
         error: null,
       };
 
@@ -143,7 +145,7 @@ const authReducer = (state = initialState, action: any): AuthState => {
       return {
         ...state,
         loading: false,
-        error: action.payload,
+        error: String(action.payload ?? "Password update failed"),
         successMessage: null,
       };
 

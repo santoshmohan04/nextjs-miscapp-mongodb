@@ -38,12 +38,8 @@ const ChatMessageSchema = new Schema<IChatMessageDocument>(
 
 ChatMessageSchema.index({ threadId: 1, createdAt: 1 });
 
-let ChatMessage: Model<IChatMessageDocument>;
-
-if ((mongoose.models as any).ChatMessage) {
-  ChatMessage = mongoose.models.ChatMessage as Model<IChatMessageDocument>;
-} else {
-  ChatMessage = mongoose.model<IChatMessageDocument>("ChatMessage", ChatMessageSchema);
-}
+const ChatMessage: Model<IChatMessageDocument> =
+  (mongoose.models.ChatMessage as Model<IChatMessageDocument> | undefined) ??
+  mongoose.model<IChatMessageDocument>("ChatMessage", ChatMessageSchema);
 
 export default ChatMessage;
