@@ -30,6 +30,7 @@ export default function BookmarksPage() {
   const [editing, setEditing] = useState<Bookmark | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [bulkBusy, setBulkBusy] = useState(false);
+  const [importError, setImportError] = useState("");
   const limit = 6;
 
   useEffect(() => {
@@ -108,6 +109,7 @@ export default function BookmarksPage() {
   const handleImportJson = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
+    setImportError("");
     try {
       const text = await file.text();
       const parsed = JSON.parse(text);
@@ -117,9 +119,14 @@ export default function BookmarksPage() {
         credentials: "include",
         body: JSON.stringify(parsed),
       });
-      if (res.ok) {
-        refreshCurrentPage();
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => null);
+        setImportError(errJson?.error?.message || "Failed to import bookmarks JSON");
+        return;
       }
+      refreshCurrentPage();
+    } catch {
+      setImportError("Invalid JSON file. Please provide valid bookmark JSON.");
     } finally {
       event.target.value = "";
     }
@@ -139,6 +146,12 @@ export default function BookmarksPage() {
           </Button>
         </div>
       </div>
+
+      {importError && (
+        <div className="alert alert-danger py-2" role="alert">
+          {importError}
+        </div>
+      )}
 
       {selectedIds.length > 0 && (
         <div className="d-flex flex-wrap align-items-center gap-2 mb-3 p-2 border rounded surface-card">
@@ -203,6 +216,12 @@ export default function BookmarksPage() {
           </div>
         </div>
       </div>
+
+      {importError && (
+        <div className="alert alert-danger py-2" role="alert">
+          {importError}
+        </div>
+      )}
 
       {error && <ErrorState message={error} onRetry={refreshCurrentPage} />}
 

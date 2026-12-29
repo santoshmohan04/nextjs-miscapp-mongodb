@@ -257,7 +257,13 @@ export async function POST(req: Request) {
     await connectDB();
     const body = await req.json();
 
-    const thumbnail = await getThumbnail(body.link);
+    const title = typeof body?.title === "string" ? body.title.trim() : "";
+    const link = typeof body?.link === "string" ? body.link.trim() : "";
+    if (!title || !link) {
+      return errorResponse("Title and link are required", 400, "VALIDATION_ERROR");
+    }
+
+    const thumbnail = await getThumbnail(link);
 
     const createdBookmark = await Bookmark.create({
       ...body,

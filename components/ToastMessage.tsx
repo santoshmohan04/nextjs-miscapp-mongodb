@@ -1,5 +1,5 @@
 "use client";
-import { useState, createContext, useContext, type ReactNode } from "react";
+import { useState, useCallback, useMemo, createContext, useContext, type ReactNode } from "react";
 import { Toast, ToastContainer } from "react-bootstrap";
 
 type ToastVariant = "success" | "danger" | "warning" | "info";
@@ -20,16 +20,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     variant: "success",
   });
 
-  const showToast = (message: string, variant: ToastVariant = "success") => {
+  const showToast = useCallback((message: string, variant: ToastVariant = "success") => {
     setToast({ show: true, message, variant });
 
     setTimeout(() => {
       setToast((t) => ({ ...t, show: false }));
     }, 3000);
-  };
+  }, []);
+
+  const value = useMemo(() => ({ showToast }), [showToast]);
 
   return (
-    <ToastContext.Provider value={{ showToast }}>
+    <ToastContext.Provider value={value}>
       {children}
 
       <ToastContainer position="top-end" className="p-3">

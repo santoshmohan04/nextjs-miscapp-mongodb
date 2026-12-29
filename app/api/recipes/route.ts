@@ -125,6 +125,11 @@ export async function POST(req: Request) {
 
     const body = await req.json();
 
+    const name = typeof body?.name === "string" ? body.name.trim() : "";
+    if (!name) {
+      return errorResponse("Recipe name is required", 400, "VALIDATION_ERROR");
+    }
+
     const payload = {
       ...body,
       favorite: Boolean(body?.favorite),

@@ -94,6 +94,7 @@ export default function AuthUsersPage() {
         <InputGroup style={{ width: 350 }}>
           <FormControl
             placeholder="Search name..."
+            aria-label="Search users by name"
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
@@ -107,6 +108,7 @@ export default function AuthUsersPage() {
           <Button
             variant={view === "grid" ? "primary" : "outline-primary"}
             onClick={() => setView("grid")}
+            aria-label="Grid view"
             className="me-2"
           >
             <Grid3x3GapFill />
@@ -115,6 +117,7 @@ export default function AuthUsersPage() {
           <Button
             variant={view === "list" ? "primary" : "outline-primary"}
             onClick={() => setView("list")}
+            aria-label="List view"
           >
             <ListUl />
           </Button>

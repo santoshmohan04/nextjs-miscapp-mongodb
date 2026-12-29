@@ -34,6 +34,8 @@ export async function POST(req: Request) {
       id: user._id.toString(),
       name: user.name,
       email: user.email,
+      role: user.role,
+      avatarKey: user.avatarKey ?? "",
       profilepic: user.profilepic ?? "",
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
