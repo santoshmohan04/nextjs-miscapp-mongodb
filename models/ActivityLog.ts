@@ -5,8 +5,14 @@ export type ActivityType =
   | "RECIPE_UPDATED"
   | "RECIPE_DELETED"
   | "BOOKMARK_CREATED"
+  | "BOOKMARK_UPDATED"
   | "BOOKMARK_DELETED"
-  | "NOTE_CREATED";
+  | "NOTE_CREATED"
+  | "NOTE_UPDATED"
+  | "NOTE_DELETED"
+  | "CHAT_MESSAGE_SENT"
+  | "PROFILE_UPDATED"
+  | "DATA_EXPORTED";
 
 export interface IActivityLog {
   userId: mongoose.Types.ObjectId;
@@ -36,8 +42,14 @@ const ActivityLogSchema = new Schema<IActivityLogDocument>(
         "RECIPE_UPDATED",
         "RECIPE_DELETED",
         "BOOKMARK_CREATED",
+        "BOOKMARK_UPDATED",
         "BOOKMARK_DELETED",
         "NOTE_CREATED",
+        "NOTE_UPDATED",
+        "NOTE_DELETED",
+        "CHAT_MESSAGE_SENT",
+        "PROFILE_UPDATED",
+        "DATA_EXPORTED",
       ],
       required: true,
       index: true,

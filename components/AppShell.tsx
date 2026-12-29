@@ -5,6 +5,7 @@ import { Container, Row, Col, Offcanvas } from "react-bootstrap";
 import { usePathname } from "next/navigation";
 import Sidebar from "./Sidebar";
 import Header from "./header";
+import KeyboardShortcuts from "./KeyboardShortcuts";
 import styles from "./appshell.module.css";
 
 interface AppShellProps {
@@ -18,15 +19,19 @@ export default function AppShell({ children, pageTitle }: AppShellProps) {
   const showSidebar = Boolean(pathname && pathname === sidebarOpenPath);
   const routeTitle = pathname?.startsWith("/notes/")
     ? "Note Detail"
-    : ({
-        "/home": "Home Dashboard",
-        "/recipes": "Recipes",
-        "/bookmarkslist": "Bookmarks",
-        "/chatapp": "Chat",
-        "/notes": "Notes",
-        "/profile": "Profile",
-        "/authusers": "Admin - Users",
-      }[pathname ?? ""] ?? "Misc Apps");
+    : pathname?.startsWith("/recipes/")
+      ? "Recipe Detail"
+      : pathname?.startsWith("/bookmarkslist/")
+        ? "Bookmark Detail"
+        : ({
+            "/home": "Home Dashboard",
+            "/recipes": "Recipes",
+            "/bookmarkslist": "Bookmarks",
+            "/chatapp": "Chat",
+            "/notes": "Notes",
+            "/profile": "Profile",
+            "/authusers": "Admin - Users",
+          }[pathname ?? ""] ?? "Misc Apps");
 
   const handleCloseSidebar = () => setSidebarOpenPath(null);
   const handleToggleSidebar = () => setSidebarOpenPath(showSidebar ? null : pathname);
@@ -36,6 +41,7 @@ export default function AppShell({ children, pageTitle }: AppShellProps) {
       <a className="skipLink" href="#main-content">
         Skip to main content
       </a>
+      <KeyboardShortcuts />
       {/* Header - Fixed at top */}
       <Header
         pageTitle={pageTitle ?? routeTitle}

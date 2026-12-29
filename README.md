@@ -71,7 +71,12 @@ npm run dev
 
 ### Seed Data (Optional)
 
-Seed recipes for testing:
+Seed all collections (admin/standard/sample users, recipes, bookmarks, notes, chat threads/messages, and activity logs):
+```bash
+npm run seed:all
+```
+
+Or seed recipes only for a specific user:
 ```bash
 npm run seed:recipes -- <userId>
 ```
@@ -80,29 +85,37 @@ npm run seed:recipes -- <userId>
 
 ```
 app/
-├── api/              # API routes
-│   ├── auth/         # Authentication endpoints
-│   ├── bookmarks/    # Bookmarks CRUD
-│   ├── recipes/      # Recipes CRUD
-│   ├── notes/        # Notes CRUD
-│   ├── chat/         # Chat threads & messages
-│   ├── activity/     # Activity log
-│   ├── export/       # Data export
-│   ├── profile/      # Profile management
-│   └── docs/         # Swagger docs
-├── auth/             # Auth pages
-├── home/             # Dashboard
-├── recipes/          # Recipes UI
-├── bookmarks/        # Bookmarks UI
-├── notes/            # Notes UI
-└── chatapp/          # Chat UI
+├── (authenticated)/      # Authenticated route-group layout with shared AppShell
+│   ├── authusers/        # Admin user management UI
+│   ├── bookmarkslist/    # Bookmarks UI (+ [id] detail view)
+│   ├── chatapp/          # Chat UI (threads, markdown, pinned prompts)
+│   ├── home/             # Dashboard
+│   ├── notes/            # Notes UI (+ [id] detail view)
+│   ├── profile/          # Profile, avatar, password, logout-all
+│   └── recipes/          # Recipes UI (+ [id] detail view & meal planner)
+├── api/                  # API routes
+│   ├── auth/             # Login, signup, logout, logout-all, forgot/reset-password
+│   ├── authusers/        # Admin-protected user CRUD
+│   ├── bookmarks/        # Bookmarks CRUD, bulk actions, JSON import
+│   ├── recipes/          # Recipes CRUD, random recipe
+│   ├── meal-plan/        # Weekly meal planner & grocery list
+│   ├── notes/            # Notes CRUD
+│   ├── chat/             # Chat threads, messages, pinned prompts
+│   ├── activity/         # Activity log
+│   ├── export/           # Data export (JSON/CSV)
+│   ├── profile/          # Profile & avatar management
+│   └── docs/             # Swagger docs
+├── auth/                 # Sign-in & sign-up tabs
+├── forgot-password/      # Password recovery flow
+└── docs/                 # Swagger UI page
 
-components/           # React components
-contexts/            # React contexts
-lib/                 # Utilities and helpers
-models/              # Mongoose models
-store/               # Redux store
-utils/               # Utility functions
+components/               # React components (AppShell, FeedbackState, module UIs)
+lib/                      # Utilities, auth helpers, avatars, theme hook, Swagger
+models/                   # Mongoose models
+store/                    # Redux store & typed slices
+tests/                    # Vitest unit, component, and API tests
+e2e/                      # Playwright end-to-end tests
+proxy.ts                  # Next.js 16 route-protection proxy
 ```
 
 ## 🔐 Authentication
@@ -130,8 +143,13 @@ Access the interactive API documentation at `/docs` after starting the developme
 - `npm run dev` - Start development server
 - `npm run build` - Build for production
 - `npm run start` - Start production server
-- `npm run lint` - Run ESLint
-- `npm run seed:recipes -- <userId>` - Seed recipe data
+- `npm run lint` - Run ESLint (ESLint 9 flat config)
+- `npm run test` - Run Vitest unit, component, and API tests
+- `npm run test:watch` - Run Vitest in watch mode
+- `npm run test:e2e` - Run Playwright end-to-end tests
+- `npm run seed:all` - Seed users, recipes, bookmarks, notes, chat, and activity data
+- `npm run seed:recipes -- <userId>` - Seed recipe data for a specific user
+- `npm run perf:baseline` - Measure `.next/static` JS/CSS bundle sizes
 
 ## 🗂️ Data Models
 
@@ -157,11 +175,10 @@ Access the interactive API documentation at `/docs` after starting the developme
 For detailed technical documentation, see:
 - [Project Context Summary](./Project_Context_Summary.md) - Complete technical overview
 - [UX Context](./UX_CONTEXT.md) - UI/UX design system documentation
-- [AppShell Quick Reference](./APPSHELL_QUICK_REFERENCE.md) - Layout system guide
 
-## 🚧 Development Roadmap
+## 🚧 Status
 
-See [Project_Context_Summary.md](./Project_Context_Summary.md) for the detailed development roadmap and known gaps.
+All planned phases, security hardening, feature enhancements, and test suites are implemented and verified.
 
 ## 📝 License
 
@@ -173,4 +190,4 @@ This is a personal project, but feedback and suggestions are welcome!
 
 ---
 
-**Last Updated**: February 21, 2026
+**Last Updated**: December 29, 2026

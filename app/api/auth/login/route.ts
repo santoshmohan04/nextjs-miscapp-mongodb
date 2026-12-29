@@ -25,7 +25,10 @@ export async function POST(req: Request) {
     if (!match)
       return errorResponse("Invalid credentials", 401, "INVALID_CREDENTIALS");
 
-    const token = await signToken({ id: user._id.toString() });
+    const token = await signToken({
+      id: user._id.toString(),
+      tokenVersion: user.tokenVersion ?? 0,
+    });
 
     const safeUser = {
       id: user._id.toString(),

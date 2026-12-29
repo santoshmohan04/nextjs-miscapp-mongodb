@@ -304,7 +304,8 @@ export async function POST(req: Request) {
     });
 
     // Remove password before sending
-    const { password: _pw, ...userData } = newUser.toObject();
+    const userData = newUser.toObject();
+    delete (userData as { password?: string }).password;
 
     return successResponse(userData, { statusCode: 201 });
   } catch {

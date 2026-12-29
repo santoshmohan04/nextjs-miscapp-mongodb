@@ -201,6 +201,32 @@ import { getSessionUser } from "@/lib/auth";
 import { errorResponse, successResponse } from "@/lib/api-response";
 import { logActivity } from "@/lib/activity-log";
 
+export async function GET(
+  _req: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const sessionUser = await getSessionUser();
+    if (!sessionUser) {
+      return errorResponse("Unauthorized", 401, "UNAUTHORIZED");
+    }
+
+    await connectDB();
+    const { id } = await params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return errorResponse("Invalid bookmark ID", 400, "INVALID_BOOKMARK_ID");
+    }
+
+    const bookmark = await Bookmark.findOne({ _id: id, createdBy: sessionUser._id }).lean();
+    if (!bookmark) {
+      return errorResponse("Bookmark not found", 404, "BOOKMARK_NOT_FOUND");
+    }
+    return successResponse(bookmark);
+  } catch {
+    return errorResponse("Failed to fetch bookmark", 500, "BOOKMARK_FETCH_FAILED");
+  }
+}
+
 export async function PUT(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -218,7 +244,7 @@ export async function PUT(
     }
     const body = await req.json();
     const update: Record<string, unknown> = {};
-    for (const key of ["title", "link", "description", "category", "favorite"] as const) {
+    for (const key of ["title", "link", "description", "category", "favorite", "tags", "isRead"] as const) {
       if (body?.[key] !== undefined) update[key] = body[key];
     }
     if (typeof update.title === "string" && !update.title.trim()) {

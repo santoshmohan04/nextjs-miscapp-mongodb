@@ -2,8 +2,8 @@
 
 This document summarizes the current user-experience (UX) surface, styling approach, UI libraries, and relevant packages in the repository to help plan a modern UX refresh.
 
-> **Last Updated**: February 21, 2026  
-> **Status**: Major UX improvements implemented including theme system, avatar picker, and modular CSS architecture
+> **Last Updated**: December 29, 2026  
+> **Status**: Theme system, avatar picker, design tokens, shared feedback states, and authenticated route-group shell implemented
 
 ## Project overview
 - Framework: Next.js (app directory, Next 16) with React 19 and TypeScript.
@@ -91,13 +91,16 @@ Examples observed:
 
 ### Page Structure
 - `app/auth/page.tsx` — Authentication page (login/signup).
-- `app/home/page.tsx` — Dashboard/home page.
-- `app/recipes/page.tsx` — Recipes management.
-- `app/bookmarkslist/page.tsx` — Bookmarks management.
-- `app/notes/page.tsx` — Notes management.
-- `app/chatapp/page.tsx` — Chat assistant interface.
-- `app/profile/page.tsx` — User profile management.
-- `app/authusers/page.tsx` — Admin user management.
+- `app/forgot-password/page.tsx` — Password recovery page.
+- `app/(authenticated)/layout.tsx` — Shared `AppShell` layout with `KeyboardShortcuts`, `DensityToggle`, and `ThemeToggle`.
+- `app/(authenticated)/home/page.tsx` — Dashboard/home page.
+- `app/(authenticated)/recipes/page.tsx` — Recipes management & weekly meal planner (`[id]/page.tsx` detail view).
+- `app/(authenticated)/bookmarkslist/page.tsx` — Bookmarks management, bulk actions, JSON import (`[id]/page.tsx` detail view).
+- `app/(authenticated)/notes/page.tsx` — Notes management (`[id]/page.tsx` detail view).
+- `app/(authenticated)/chatapp/page.tsx` — Chat assistant interface with thread search, markdown, and pinned prompts.
+- `app/(authenticated)/profile/page.tsx` — User profile, avatar picker, password change, and sign-out-all-sessions.
+- `app/(authenticated)/authusers/page.tsx` — Admin user management.
+- `app/docs/page.tsx` — Swagger API documentation.
 
 ### Configuration
 - `package.json` — dependency list includes `bootstrap`, `react-bootstrap`, `react-bootstrap-icons`, `react-loading-skeleton`, `react-hook-form`, `yup`, etc.
@@ -117,12 +120,11 @@ Examples observed:
 These are actionable directions to further enhance the UX:
 
 ### High-Impact Improvements
-- **Typography Scale**: Add a consistent type scale system (h1-h6, body, caption) using CSS variables.
-- **Spacing Scale**: Standardize spacing tokens (e.g., `--spacing-xs`, `--spacing-sm`, `--spacing-md`) to replace Bootstrap spacing.
-- **Focus States**: Audit and improve keyboard navigation focus indicators across all interactive elements.
-- **Empty States**: Create consistent empty state designs for all list views (recipes, bookmarks, notes, chat threads).
-- **Error States**: Standardize error message display and retry patterns.
-- **Consistent Icon Usage**: Centralize icon imports and standardize icon sizes across the app.
+- **Typography Scale**: ✅ Implemented token scale (`--font-body`, `--font-size-*`) in `app/globals.css`.
+- **Spacing & Radius Scale**: ✅ Implemented spacing (`--space-*`), radius (`--radius-*`), and layout (`--content-width`) tokens in `app/globals.css`.
+- **Focus States & Skip Link**: ✅ Skip link, `<main id="main-content">`, `aria-current="page"`, and `prefers-reduced-motion` implemented.
+- **Empty & Error States**: ✅ Implemented reusable `LoadingState`, `EmptyState`, and `ErrorState` in `components/FeedbackState.tsx` for recipes, bookmarks, and notes.
+- **Consistent Icon Usage**: Centralize icon imports and standardize icon sizes across remaining components.
 
 ### Bootstrap vs. Modern Design System
 - **Option A — Continue with Bootstrap + Enhance**:
@@ -217,4 +219,4 @@ These are actionable directions to further enhance the UX:
 The application has a solid UX foundation with modern theming and component architecture. The next phase should focus on polish, consistency, and enhanced user interactions rather than major architectural changes.
 
 ---
-**Last Saved**: February 21, 2026
+**Last Saved**: December 29, 2026

@@ -295,29 +295,26 @@ It uses cookie-based JWT auth, MongoDB (Mongoose), Redux Toolkit for client stat
 
 ---
 
-## 7) Current Productization Gaps (Important)
+## 7) Current Productization Status & Verification
 
-1. **Server-side route protection is partial**
-   - `middleware.ts` matcher only includes `/dashboard/*` and `/profile/*`.
-   - Other protected pages rely mostly on client-side redirects.
+1. **Server-side route protection (`proxy.ts`)**
+   - `proxy.ts` protects `/home`, `/recipes`, `/bookmarkslist`, `/chatapp`, `/profile`, `/authusers`, and `/notes`.
+   - All protected API handlers enforce `getSessionUser()` independently, with `tokenVersion` revocation via `POST /api/auth/logout-all`.
 
-2. **Missing/partial feature endpoints**
-   - `forgot-password` UI exists and calls `/api/auth/forgot-password`, but this API route is not present.
-   - Chat expects recipe random suggestion path in UX flows; no `GET /api/recipes/random` route exists currently.
+2. **Password recovery & auth**
+   - `/forgot-password` + `POST /api/auth/forgot-password` and `POST /api/auth/reset-password` provide SHA-256 hashed, 15-minute expiring password reset tokens.
 
 3. **Authorization model**
-   - `authusers` endpoints require auth but do not enforce role/permission checks (admin vs standard user).
-   - Notes, bookmarks, and recipes enforce ownership validation.
+   - `/api/authusers` and `/api/authusers/[id]` enforce the `admin` role via `requireRole(currentUser, "admin")`.
+   - Notes, bookmarks, recipes, meal plans, pinned prompts, and chat threads/messages enforce per-user ownership validation.
 
-4. **Validation standardization**
-   - Validation is present in several flows, but not uniformly centralized across all APIs.
+4. **Activity log coverage**
+   - `ActivityLog` tracks `RECIPE_CREATED`, `RECIPE_UPDATED`, `RECIPE_DELETED`, `BOOKMARK_CREATED`, `BOOKMARK_UPDATED`, `BOOKMARK_DELETED`, `NOTE_CREATED`, `NOTE_UPDATED`, `NOTE_DELETED`, `CHAT_MESSAGE_SENT`, `PROFILE_UPDATED`, and `DATA_EXPORTED`.
 
-5. **Activity log coverage**
-   - ActivityLog currently tracks limited event types (recipes, bookmarks, notes).
-   - Chat, profile updates, and exports not tracked in activity log.
-
-6. **Observability and test coverage**
-   - No clear automated test suite structure documented for API/business flows.
+5. **Automated tests, isolated test DB, & bundle baseline**
+   - Vitest unit/component/API tests (`tests/`) and Playwright E2E tests (`e2e/`) pass (`npm run test`, `npm run test:e2e -- --workers=1`).
+   - `lib/mongodb.ts` and `scripts/seed-all.mjs` isolate test runs via `MONGODB_TEST_CONNECTION_STRING` or `E2E_TEST_DB=1` (`miscapp_test`).
+   - `npm run perf:baseline` baseline (Dec 29, 2026): 35 JS chunks (1216.6 KB total), 6 CSS files (241.4 KB total).
 
 ---
 
@@ -356,8 +353,12 @@ It uses cookie-based JWT auth, MongoDB (Mongoose), Redux Toolkit for client stat
   - `npm run dev`
   - `npm run build`
   - `npm run start`
-  - `npm run lint`
+  - `npm run lint` (ESLint 9 flat config)
+  - `npm run test` (Vitest)
+  - `npm run test:e2e` (Playwright)
+  - `npm run seed:all`
   - `npm run seed:recipes -- <userId>`
+  - `npm run perf:baseline`
 - Environment requirements:
   - `MONGODB_CONNECTION_STRING`
   - `JWT_SECRET`

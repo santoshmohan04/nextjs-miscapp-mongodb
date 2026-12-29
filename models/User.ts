@@ -7,6 +7,9 @@ export interface IUser {
   password: string;
   profilepic?: string;
   avatarKey?: string;
+  tokenVersion?: number;
+  resetPasswordToken?: string;
+  resetPasswordExpires?: Date;
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -21,6 +24,9 @@ const userSchema = new Schema<IUserDocument>(
     password: { type: String, required: true, select: false },
     profilepic: { type: String },
     avatarKey: { type: String },
+    tokenVersion: { type: Number, default: 0 },
+    resetPasswordToken: { type: String, select: false },
+    resetPasswordExpires: { type: Date, select: false },
   },
   { timestamps: true }
 );

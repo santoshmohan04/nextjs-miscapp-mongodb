@@ -11,7 +11,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "seed:all": "node scripts/seed-all.mjs",
-    "seed:recipes": "node scripts/seed-recipes.js"
+    "seed:recipes": "node scripts/seed-recipes.js",
+    "perf:baseline": "node scripts/perf-baseline.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

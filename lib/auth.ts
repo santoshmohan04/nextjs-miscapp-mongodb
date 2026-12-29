@@ -19,5 +19,15 @@ export async function getSessionUser() {
   if (!decoded) return null;
 
   const id = decoded.payload.id;
-  return await AuthUser.findById(id).select("-password");
+  const user = await AuthUser.findById(id).select("-password");
+  if (!user) return null;
+
+  if (
+    typeof decoded.payload.tokenVersion === "number" &&
+    (user.tokenVersion ?? 0) !== decoded.payload.tokenVersion
+  ) {
+    return null;
+  }
+
+  return user;
 }

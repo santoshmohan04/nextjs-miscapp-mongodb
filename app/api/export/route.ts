@@ -65,6 +65,7 @@ import { NextRequest } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import { getSessionUser } from "@/lib/auth";
 import { errorResponse, successResponse } from "@/lib/api-response";
+import { logActivity } from "@/lib/activity-log";
 import { Recipe } from "@/models/Recipe";
 import Bookmark from "@/models/Bookmark";
 import Note from "@/models/Note";
@@ -156,7 +157,9 @@ export async function GET(req: NextRequest) {
       chatMessages,
     };
 
-    // Note: Activity logging for export not implemented in ActivityType enum
+    await logActivity(sessionUser._id, "DATA_EXPORTED", "export", sessionUser._id, {
+      format,
+    });
 
     // Return CSV format if requested
     if (format === "csv") {

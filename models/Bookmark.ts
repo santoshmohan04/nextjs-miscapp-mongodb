@@ -6,8 +6,10 @@ export interface IBookmark {
   link: string;
   description?: string;
   category?: string;
+  tags?: string[];
   thumbnail?: string;
   favorite?: boolean;
+  isRead?: boolean;
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -27,8 +29,10 @@ const BookmarkSchema = new Schema<IBookmarkDocument>(
     link: { type: String, required: true },
     description: { type: String },
     category: { type: String },
+    tags: { type: [String], default: [], index: true },
     thumbnail: { type: String },
     favorite: { type: Boolean, default: false },
+    isRead: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

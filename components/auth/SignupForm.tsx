@@ -53,7 +53,7 @@ export default function SignupForm() {
     if (error) {
       showToast(error, "danger");
     }
-  }, [error]);
+  }, [error, showToast]);
 
   const onSubmit = (data: SignupFormData) => {
     dispatch(registerUser(data.name, data.email, data.password));

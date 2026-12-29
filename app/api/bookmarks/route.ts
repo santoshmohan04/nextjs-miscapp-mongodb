@@ -196,8 +196,18 @@ export async function GET(req: Request) {
       : 10;
     const search = searchParams.get("search")?.trim().slice(0, 120) ?? "";
     const sort = searchParams.get("sort") ?? "recent";
+    const tag = searchParams.get("tag")?.trim() ?? "";
+    const read = searchParams.get("read");
 
     const query: Record<string, unknown> = { createdBy: sessionUser._id };
+    if (tag) {
+      query.tags = { $in: [tag] };
+    }
+    if (read === "true") {
+      query.isRead = true;
+    } else if (read === "false") {
+      query.isRead = { $ne: true };
+    }
     if (search) {
       const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       const searchPattern = new RegExp(escapedSearch, "i");
@@ -206,6 +216,7 @@ export async function GET(req: Request) {
         { link: searchPattern },
         { description: searchPattern },
         { category: searchPattern },
+        { tags: searchPattern },
       ];
     }
 

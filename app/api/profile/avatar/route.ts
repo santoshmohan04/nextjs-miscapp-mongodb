@@ -2,6 +2,7 @@ import { connectDB } from "@/lib/mongodb";
 import AuthUser from "@/models/User";
 import { getSessionUser } from "@/lib/auth";
 import { errorResponse, successResponse } from "@/lib/api-response";
+import { logActivity } from "@/lib/activity-log";
 
 /**
  * @swagger
@@ -87,6 +88,10 @@ export async function PUT(req: Request) {
     if (!updatedUser) {
       return errorResponse("User not found", 404, "USER_NOT_FOUND");
     }
+
+    await logActivity(sessionUser._id, "PROFILE_UPDATED", "user", sessionUser._id, {
+      avatarKey: updatedUser.avatarKey,
+    });
 
     return successResponse({
       message: "Avatar updated successfully",

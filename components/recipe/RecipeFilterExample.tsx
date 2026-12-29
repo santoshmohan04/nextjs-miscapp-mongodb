@@ -1,9 +1,11 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { Badge, Button, Card, Col, Form, Modal, Row } from "react-bootstrap";
 import { EmptyState, ErrorState, LoadingState } from "@/components/FeedbackState";
 import AddRecipe from "@/components/recipe/addrecipe";
+import MealPlannerPanel from "@/components/recipe/MealPlannerPanel";
 
 type Ingredient = {
   name: string;
@@ -223,6 +225,8 @@ export default function RecipeFilterExample() {
         </Card.Body>
       </Card>
 
+      <MealPlannerPanel recipes={recipes} />
+
       {error && <ErrorState message={error} onRetry={() => fetchRecipes(true)} />}
 
       {loading ? (
@@ -254,7 +258,11 @@ export default function RecipeFilterExample() {
                 <Card className="h-100">
                   <Card.Body>
                     <div className="d-flex justify-content-between align-items-start mb-2">
-                      <Card.Title className="mb-0">{recipe.name}</Card.Title>
+                      <Card.Title className="mb-0">
+                        <Link href={`/recipes/${recipe._id}`} className="text-decoration-none">
+                          {recipe.name}
+                        </Link>
+                      </Card.Title>
                       {recipe.favorite && (
                         <Badge bg="warning" text="dark">
                           Favorite

@@ -9,7 +9,6 @@ import Row from "react-bootstrap/Row";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  uploadProfilePic,
   changePassword,
   clearPasswordMessages,
 } from "@/store/auth/authactions";
@@ -42,16 +41,9 @@ export default function ProfilePage() {
   // Avatar picker state
   const [showAvatarPickerModal, setShowAvatarPickerModal] = useState(false);
 
-  // Profile picture upload state
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
-  const [uploading, setUploading] = useState(false);
-
-  // 🔹 Regex for validation
-  const passwordRegex = /^(?=.*[A-Z])(?=.*[!@#$%^&*]).{8,}$/;
-
   // 🔹 Run validation whenever values change
   useEffect(() => {
+    const passwordRegex = /^(?=.*[A-Z])(?=.*[!@#$%^&*]).{8,}$/;
     if (!loading && !isAuthenticated) {
       router.push("/auth");
     }
@@ -78,7 +70,7 @@ export default function ProfilePage() {
       showToast(error, "danger");
       dispatch(clearPasswordMessages());
     }
-  }, [successMessage, error, dispatch]);
+  }, [successMessage, error, dispatch, showToast]);
 
   const isFormValid =
     isCurrentPasswordValid && isPasswordValid && doPasswordsMatch;
@@ -135,25 +127,21 @@ export default function ProfilePage() {
     }
   };
 
-  // ✅ Handle file selection
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setSelectedFile(file);
-      setPreview(URL.createObjectURL(file));
+  const handleLogoutAll = async () => {
+    try {
+      const res = await fetch("/api/auth/logout-all", {
+        method: "POST",
+        credentials: "include",
+      });
+      if (!res.ok) {
+        showToast("Failed to sign out of all sessions", "danger");
+        return;
+      }
+      localStorage.removeItem("loginUser");
+      router.replace("/auth");
+    } catch {
+      showToast("Failed to sign out of all sessions", "danger");
     }
-  };
-
-  // ✅ Upload to backend (you can later store in MongoDB or S3)
-  const handleUpload = async () => {
-    if (!selectedFile)
-      return showToast("Please select a file first!", "warning");
-
-    setUploading(true);
-
-    await dispatch(uploadProfilePic(selectedFile));
-
-    setUploading(false);
   };
 
   if (loading || !isAuthenticated) {
@@ -306,15 +294,25 @@ export default function ProfilePage() {
                         </Col>
                       </Form.Group>
                       {/* Submit Button */}
-                      <Button
-                        variant="success"
-                        size="sm"
-                        type="submit"
-                        disabled={!isFormValid}
-                        onClick={handleSubmit}
-                      >
-                        Update Password
-                      </Button>
+                      <div className="d-flex flex-wrap gap-2">
+                        <Button
+                          variant="success"
+                          size="sm"
+                          type="submit"
+                          disabled={!isFormValid}
+                          onClick={handleSubmit}
+                        >
+                          Update Password
+                        </Button>
+                        <Button
+                          variant="outline-danger"
+                          size="sm"
+                          type="button"
+                          onClick={handleLogoutAll}
+                        >
+                          Sign out all sessions
+                        </Button>
+                      </div>
                     </Form>
                   </Card.Body>
                 </Card>

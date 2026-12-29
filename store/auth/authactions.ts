@@ -8,9 +8,6 @@ import {
   REGISTER_FAILURE,
   REGISTER_REQUEST,
   REGISTER_SUCCESS,
-  UPLOAD_PROFILEPIC_REQUEST,
-  UPLOAD_PROFILEPIC_SUCCESS,
-  UPLOAD_PROFILEPIC_FAILURE,
   CHANGE_PASSWORD_REQUEST,
   CHANGE_PASSWORD_SUCCESS,
   CHANGE_PASSWORD_FAILURE,
@@ -21,9 +18,6 @@ import axios from "axios";
 import { AppDispatch } from "@/store/store";
 import { IAuthUser } from "./authreducers";
 import { getErrorMessage } from "@/lib/error-message";
-
-import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
-import { storage } from "@/utils/firebaseConfig";
 
 const unwrapApiData = <T,>(responseData: unknown): T => {
   if (responseData && typeof responseData === "object" && "data" in responseData) {
@@ -127,39 +121,6 @@ export const logoutUser = (router: { push: (href: string) => void }) => async (d
     dispatch({
       type: LOGOUT_FAILURE,
       payload: getErrorMessage(error, "Logout failed"),
-    });
-  }
-};
-
-/* -------------------------------------------------------------------------- */
-/*                           UPLOAD PROFILE PICTURE                             */
-/* -------------------------------------------------------------------------- */
-export const uploadProfilePic = (file: File) => async (dispatch: AppDispatch) => {
-  try {
-    dispatch({ type: UPLOAD_PROFILEPIC_REQUEST });
-
-    const fileRef = ref(storage, `profilepics/${Date.now()}-${file.name}`);
-    const snapshot = await uploadBytes(fileRef, file);
-    const downloadURL = await getDownloadURL(snapshot.ref);
-
-    await axios.put(
-      `/api/profile/update-profile-pic`,
-      { profilepic: downloadURL },
-      { withCredentials: true }
-    );
-
-    dispatch({
-      type: UPLOAD_PROFILEPIC_SUCCESS,
-      payload: { profilepic: downloadURL },
-    });
-
-    const storedUser = JSON.parse(localStorage.getItem("loginUser") || "{}");
-    storedUser.profilepic = downloadURL;
-    localStorage.setItem("loginUser", JSON.stringify(storedUser));
-  } catch (error: unknown) {
-    dispatch({
-      type: UPLOAD_PROFILEPIC_FAILURE,
-      payload: getErrorMessage(error, "Profile pic update failed"),
     });
   }
 };

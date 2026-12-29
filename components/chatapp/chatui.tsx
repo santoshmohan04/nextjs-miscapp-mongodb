@@ -1,6 +1,7 @@
-﻿"use client";
+"use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import ReactMarkdown from "react-markdown";
 import styles from "./chatui.module.css";
 import { Card, Form, Alert } from "react-bootstrap";
 import Button from "react-bootstrap/Button";
@@ -17,6 +18,7 @@ type UiMessage = {
 };
 
 type ChatThread = { _id: string; title: string };
+type PinnedPromptItem = { _id: string; label: string; prompt: string };
 
 const BOT_IMG =
   "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/Logo_wikibot.svg/400px-Logo_wikibot.svg.png";
@@ -29,6 +31,8 @@ export default function ChatUI() {
   const [botTyping, setBotTyping] = useState(false);
   const [threads, setThreads] = useState<ChatThread[]>([]);
   const [threadId, setThreadId] = useState("");
+  const [threadSearch, setThreadSearch] = useState("");
+  const [pinnedPrompts, setPinnedPrompts] = useState<PinnedPromptItem[]>([]);
   const [threadLoading, setThreadLoading] = useState(true);
   const [statusMessage, setStatusMessage] = useState("");
   const [expandedBookmarkMessages, setExpandedBookmarkMessages] = useState<
@@ -37,11 +41,19 @@ export default function ChatUI() {
 
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    initializeThreads();
+  const loadPrompts = useCallback(async () => {
+    try {
+      const res = await fetch("/api/chat/prompts", { credentials: "include" });
+      const json = await res.json();
+      if (res.ok && json.success && Array.isArray(json.data)) {
+        setPinnedPrompts(json.data);
+      }
+    } catch {
+      // ignore non-blocking prompt load failure
+    }
   }, []);
 
-  async function initializeThreads() {
+  const initializeThreads = useCallback(async () => {
     try {
       const response = await fetch("/api/chat/threads");
       const result = await response.json();
@@ -67,7 +79,12 @@ export default function ChatUI() {
     } finally {
       setThreadLoading(false);
     }
-  }
+  }, []);
+
+  useEffect(() => {
+    initializeThreads();
+    loadPrompts();
+  }, [initializeThreads, loadPrompts]);
 
   async function loadThread(id: string) {
     const response = await fetch(`/api/chat/threads/${id}`);
@@ -221,23 +238,22 @@ export default function ChatUI() {
 
       // RECIPE
       if (text.toLowerCase().includes("recipe")) {
-        const res = await fetch("/api/recipes?limit=100&page=1");
+        const res = await fetch("/api/recipes/random");
 
         if (!res.ok) {
           return {
             error: true,
-            message: "âŒ Unable to fetch a recipe.",
+            message: "Unable to fetch a recipe.",
             retryAction: "recipe",
           };
         }
 
-        const data: { data?: { name?: string; description?: string }[] } = await res.json();
-        const recipes = Array.isArray(data.data) ? data.data : [];
-        if (!recipes.length) return { message: "You have no recipes yet." };
-        const recipe = recipes[Math.floor(Math.random() * recipes.length)];
+        const data: { data?: { name?: string; description?: string } | null } = await res.json();
+        const recipe = data.data;
+        if (!recipe) return { message: "You have no recipes yet." };
 
         return {
-          message: `ðŸ½ Random Recipe: ${recipe.name ?? "Untitled"}\n${recipe.description ?? ""}`,
+          message: `**Random Recipe:** ${recipe.name ?? "Untitled"}\n\n${recipe.description ?? ""}`,
         };
       }
 
@@ -289,7 +305,16 @@ export default function ChatUI() {
       <Card className={styles.chatCard}>
         <div className={styles.header}>SimpleChat</div>
 
-        <div className="d-flex flex-wrap gap-2 p-2">
+        <div className="d-flex flex-wrap gap-2 align-items-center p-2 border-bottom">
+          <Form.Control
+            type="search"
+            size="sm"
+            aria-label="Search conversations"
+            placeholder="Search threads…"
+            style={{ maxWidth: 180 }}
+            value={threadSearch}
+            onChange={(e) => setThreadSearch(e.target.value)}
+          />
           <Form.Select
             aria-label="Conversation"
             value={threadId}
@@ -307,12 +332,54 @@ export default function ChatUI() {
               }
             }}
           >
-            {threads.map((thread) => <option key={thread._id} value={thread._id}>{thread.title}</option>)}
+            {threads
+              .filter((t) =>
+                !threadSearch.trim() ||
+                t.title.toLowerCase().includes(threadSearch.trim().toLowerCase())
+              )
+              .map((thread) => (
+                <option key={thread._id} value={thread._id}>
+                  {thread.title}
+                </option>
+              ))}
           </Form.Select>
           <Button type="button" variant="outline-primary" onClick={createThread} disabled={threadLoading || botTyping}>
             New chat
           </Button>
+          {input.trim() && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline-secondary"
+              onClick={async () => {
+                const text = input.trim();
+                const res = await fetch("/api/chat/prompts", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  credentials: "include",
+                  body: JSON.stringify({ label: text.slice(0, 24), prompt: text }),
+                });
+                if (res.ok) loadPrompts();
+              }}
+            >
+              Pin prompt
+            </Button>
+          )}
         </div>
+        {pinnedPrompts.length > 0 && (
+          <div className="d-flex flex-wrap gap-1 px-2 py-1 border-bottom">
+            {pinnedPrompts.map((p) => (
+              <Button
+                key={p._id}
+                size="sm"
+                variant="outline-secondary"
+                onClick={() => sendMessage(p.prompt)}
+              >
+                {p.label}
+              </Button>
+            ))}
+          </div>
+        )}
         {statusMessage && <Alert variant="danger" className="mx-2 mb-2" role="alert">{statusMessage}</Alert>}
 
         <div className={styles.messagesArea}>
@@ -331,7 +398,7 @@ export default function ChatUI() {
               </div>
             ) : msg.type === "bookmarks" ? (
               <div key={index} className={styles.botMsg}>
-                <img src={BOT_IMG} className={styles.avatar} />
+                <img src={BOT_IMG} alt="Assistant" className={styles.avatar} />
                 <div className={styles.msgBubble}>
                   <div className={styles.msgText}>{msg.text}</div>
                   {(() => {
@@ -393,6 +460,7 @@ export default function ChatUI() {
               >
                 <img
                   src={msg.sender === "user" ? PERSON_IMG : BOT_IMG}
+                  alt={msg.sender === "user" ? "You" : "Assistant"}
                   className={styles.avatar}
                 />
 
@@ -401,8 +469,41 @@ export default function ChatUI() {
                     msg.error ? styles.errorBubble : ""
                   }`}
                 >
-                  <div className={styles.msgText}>{msg.text}</div>
-                  <div className={styles.msgTime}>{msg.time}</div>
+                  <div className={styles.msgText}>
+                    {msg.sender === "bot" ? (
+                      <ReactMarkdown>{msg.text}</ReactMarkdown>
+                    ) : (
+                      msg.text
+                    )}
+                  </div>
+                  <div className="d-flex flex-wrap align-items-center gap-2 mt-1">
+                    <span className={styles.msgTime}>{msg.time}</span>
+                    <button
+                      type="button"
+                      className="btn btn-link btn-sm p-0 text-decoration-none"
+                      onClick={() => navigator.clipboard?.writeText(msg.text)}
+                    >
+                      Copy
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-link btn-sm p-0 text-decoration-none"
+                      onClick={async () => {
+                        await fetch("/api/notes", {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          credentials: "include",
+                          body: JSON.stringify({
+                            title: msg.text.slice(0, 50) || "Chat Note",
+                            content: msg.text,
+                            tags: ["chat"],
+                          }),
+                        });
+                      }}
+                    >
+                      Save as Note
+                    </button>
+                  </div>
 
                   {/* Retry button */}
                   {msg.retryAction && (
@@ -421,7 +522,7 @@ export default function ChatUI() {
           {/* Typing Indicator */}
           {botTyping && (
             <div className={styles.botMsg}>
-              <img src={BOT_IMG} className={styles.avatar} />
+              <img src={BOT_IMG} alt="Assistant typing" className={styles.avatar} />
               <div className={styles.typingBubble}>
                 <div className={styles.dot}></div>
                 <div className={styles.dot}></div>

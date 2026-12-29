@@ -59,6 +59,9 @@ body {
 .content-container { width: min(100% - 2 * var(--space-4), var(--content-width)); margin-inline: auto; }
 .surface-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); }
 
+[data-density="compact"] .card-body { padding: 0.65rem 0.75rem; }
+[data-density="compact"] .list-group-item { padding: 0.4rem 0.75rem; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
 }

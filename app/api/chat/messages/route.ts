@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import { connectDB } from "@/lib/mongodb";
 import { getSessionUser } from "@/lib/auth";
 import { errorResponse, successResponse } from "@/lib/api-response";
+import { logActivity } from "@/lib/activity-log";
 import ChatThread from "@/models/ChatThread";
 import ChatMessage from "@/models/ChatMessage";
 
@@ -45,6 +46,12 @@ export async function POST(req: Request) {
 
     thread.lastMessageAt = new Date();
     await thread.save();
+
+    if (sender === "user") {
+      await logActivity(user._id, "CHAT_MESSAGE_SENT", "chat", thread._id, {
+        threadTitle: thread.title,
+      });
+    }
 
     return successResponse(message, { statusCode: 201 });
   } catch {

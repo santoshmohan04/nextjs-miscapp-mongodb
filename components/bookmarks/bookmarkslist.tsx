@@ -28,6 +28,8 @@ export default function BookmarksPage() {
   const [sort, setSort] = useState<BookmarkSort>("recent");
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState<Bookmark | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkBusy, setBulkBusy] = useState(false);
   const limit = 6;
 
   useEffect(() => {
@@ -78,14 +80,83 @@ export default function BookmarksPage() {
   const firstPage = Math.max(1, page - 2);
   const lastPage = Math.min(totalPages, page + 2);
 
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const runBulkAction = async (action: "delete" | "favorite" | "markRead") => {
+    if (selectedIds.length === 0) return;
+    setBulkBusy(true);
+    try {
+      const res = await fetch("/api/bookmarks/bulk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ action, ids: selectedIds }),
+      });
+      if (res.ok) {
+        setSelectedIds([]);
+        refreshCurrentPage();
+      }
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const handleImportJson = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const res = await fetch("/api/bookmarks/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(parsed),
+      });
+      if (res.ok) {
+        refreshCurrentPage();
+      }
+    } finally {
+      event.target.value = "";
+    }
+  };
+
   return (
     <div className="py-3">
       <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <h3 className="fw-bold mb-0">My Bookmarks</h3>
-        <Button onClick={openCreate}>
-          <PlusLg className="me-1" aria-hidden="true" /> New Bookmark
-        </Button>
+        <div className="d-flex flex-wrap gap-2">
+          <label className="btn btn-outline-secondary mb-0">
+            Import JSON
+            <input type="file" accept="application/json" hidden onChange={handleImportJson} />
+          </label>
+          <Button onClick={openCreate}>
+            <PlusLg className="me-1" aria-hidden="true" /> New Bookmark
+          </Button>
+        </div>
       </div>
+
+      {selectedIds.length > 0 && (
+        <div className="d-flex flex-wrap align-items-center gap-2 mb-3 p-2 border rounded surface-card">
+          <span className="small fw-semibold">{selectedIds.length} selected</span>
+          <Button size="sm" variant="outline-warning" disabled={bulkBusy} onClick={() => runBulkAction("favorite")}>
+            Favorite
+          </Button>
+          <Button size="sm" variant="outline-success" disabled={bulkBusy} onClick={() => runBulkAction("markRead")}>
+            Mark Read
+          </Button>
+          <Button size="sm" variant="outline-danger" disabled={bulkBusy} onClick={() => runBulkAction("delete")}>
+            Delete Selected
+          </Button>
+          <Button size="sm" variant="link" onClick={() => setSelectedIds([])}>
+            Clear
+          </Button>
+        </div>
+      )}
 
       <div className="bookmarkToolbar d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <InputGroup className="bookmarkSearch">
@@ -151,13 +222,23 @@ export default function BookmarksPage() {
       ) : view === "list" ? (
         <div>
           {list.map((item) => (
-            <BookmarkListItem
-              key={item._id}
-              item={item}
-              onEdit={() => openEdit(item)}
-              onDelete={() => handleDelete(item._id)}
-              onFavorite={() => handleFavorite(item)}
-            />
+            <div key={item._id} className="d-flex align-items-start gap-2">
+              <Form.Check
+                type="checkbox"
+                className="mt-3"
+                aria-label={`Select ${item.title}`}
+                checked={selectedIds.includes(item._id)}
+                onChange={() => toggleSelect(item._id)}
+              />
+              <div className="flex-grow-1 min-w-0">
+                <BookmarkListItem
+                  item={item}
+                  onEdit={() => openEdit(item)}
+                  onDelete={() => handleDelete(item._id)}
+                  onFavorite={() => handleFavorite(item)}
+                />
+              </div>
+            </div>
           ))}
         </div>
       ) : (

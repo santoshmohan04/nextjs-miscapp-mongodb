@@ -305,12 +305,21 @@ async function seedUserContent(user) {
 }
 
 async function main() {
-  const mongoUri = process.env.MONGODB_CONNECTION_STRING;
+  const isTest = process.env.NODE_ENV === "test" || process.env.E2E_TEST_DB === "1";
+  const mongoUri =
+    isTest && process.env.MONGODB_TEST_CONNECTION_STRING
+      ? process.env.MONGODB_TEST_CONNECTION_STRING
+      : process.env.MONGODB_CONNECTION_STRING;
   if (!mongoUri) {
     throw new Error("MONGODB_CONNECTION_STRING is missing in environment.");
   }
 
-  await mongoose.connect(mongoUri);
+  const dbName =
+    isTest && !process.env.MONGODB_TEST_CONNECTION_STRING
+      ? process.env.MONGODB_TEST_DB_NAME || "miscapp_test"
+      : undefined;
+
+  await mongoose.connect(mongoUri, dbName ? { dbName } : undefined);
 
   const adminUser = await ensureUser({
     name: "E2E Admin",

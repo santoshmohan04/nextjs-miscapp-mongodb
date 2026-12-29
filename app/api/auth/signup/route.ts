@@ -102,7 +102,10 @@ export async function POST(req: Request) {
       password: hashed,
     });
 
-    const token = await signToken({ id: user._id.toString() });
+    const token = await signToken({
+      id: user._id.toString(),
+      tokenVersion: user.tokenVersion ?? 0,
+    });
 
     const res = successResponse(
       { message: "Signup successful", user },

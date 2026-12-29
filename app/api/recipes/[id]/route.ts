@@ -23,6 +23,37 @@ function parseTags(input: unknown): string[] {
 }
 
 // ------------------------
+// GET RECIPE BY ID
+// ------------------------
+export async function GET(
+  _req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    await connectDB();
+
+    const user = await getSessionUser();
+    if (!user) {
+      return errorResponse("Unauthorized", 401, "UNAUTHORIZED");
+    }
+
+    const { id } = await params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return errorResponse("Invalid recipe ID", 400, "INVALID_RECIPE_ID");
+    }
+
+    const recipe = await Recipe.findOne({ _id: id, createdBy: user._id }).lean();
+    if (!recipe) {
+      return errorResponse("Recipe not found", 404, "RECIPE_NOT_FOUND");
+    }
+
+    return successResponse(recipe);
+  } catch {
+    return errorResponse("Failed to fetch recipe", 500, "RECIPE_FETCH_FAILED");
+  }
+}
+
+// ------------------------
 // UPDATE RECIPE
 // ------------------------
 export async function PUT(

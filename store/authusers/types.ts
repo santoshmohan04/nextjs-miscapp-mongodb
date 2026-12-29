@@ -9,6 +9,6 @@ export type AuthUser = {
   updatedAt?: string;
 };
 
-export type AuthUserInput = Pick<AuthUser, "name" | "email" | "profilepic"> & {
+export type AuthUserInput = Pick<AuthUser, "name" | "email" | "profilepic" | "avatarKey"> & {
   password?: string;
 };

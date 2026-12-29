@@ -15,6 +15,7 @@ import { RootState, AppDispatch } from "@/store/store";
 import { logoutUser } from "@/store/auth/authactions";
 import { List } from "react-bootstrap-icons";
 import ThemeToggle from "./ThemeToggle";
+import DensityToggle from "./DensityToggle";
 import styles from "./header.module.css";
 
 interface HeaderProps {
@@ -108,6 +109,7 @@ export default function Header({ pageTitle, onMenuToggle, menuExpanded = false }
         {/* Auth Section - Right aligned */}
         <Nav className={styles.navEnd}>
           <div className={styles.actionsGroup}>
+            <DensityToggle />
             <ThemeToggle />
             {isAuthenticated ? (
             <Dropdown align="end" className={styles.userDropdown}>
