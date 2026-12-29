@@ -4,16 +4,13 @@ import React, { useEffect, useState } from "react";
 import Modal from "react-bootstrap/Modal";
 import AddRecipe from "./recipe/addrecipe";
 import Pagination from "react-bootstrap/Pagination";
-import { useSelector, useDispatch } from "react-redux";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchRecipes, removeRecipe } from "@/store/recipies/recipiesactions";
-import { RootState } from "@/store/store";
 import { Recipe } from "@/store/recipies/recipiesreducers";
 
 export default function RecipeItems() {
-  const dispatch = useDispatch();
-  const { recipes, loading, error } = useSelector(
-    (state: RootState) => state.recipes
-  );
+  const dispatch = useAppDispatch();
+  const { recipes, loading, error } = useAppSelector((state) => state.recipes);
 
   const [editing, setEditing] = useState<Recipe | null>(null);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -21,22 +18,18 @@ export default function RecipeItems() {
   const PAGE_SIZE = 5;
 
   useEffect(() => {
-    dispatch(fetchRecipes() as any);
+    dispatch(fetchRecipes());
   }, [dispatch]);
-
-  useEffect(() => {
-    if (recipes?.length) setCurrentPage(1);
-  }, [recipes?.length]);
 
   const handleDelete = async (id?: string) => {
     if (!id) return;
     if (!confirm("Delete this recipe?")) return;
 
-    await dispatch(removeRecipe(id) as any);
+    await dispatch(removeRecipe(id));
   };
 
-  const handleSave = (saved: Recipe) => {
-    dispatch(fetchRecipes() as any);
+  const handleSave = () => {
+    dispatch(fetchRecipes());
     setShowEditModal(false);
   };
 

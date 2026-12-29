@@ -2,8 +2,10 @@
 "use client";
 import { Card, Button } from "react-bootstrap";
 import { PencilSquare, Trash } from "react-bootstrap-icons";
+import type { AuthUser } from "@/store/authusers/types";
 
-export default function UserCard({ user, onEdit, onDelete }: any) {
+type Props = { user: AuthUser; onEdit: () => void; onDelete: () => void };
+export default function UserCard({ user, onEdit, onDelete }: Props) {
   return (
     <Card className="shadow-sm user-card h-100">
       <img
@@ -25,10 +27,20 @@ export default function UserCard({ user, onEdit, onDelete }: any) {
       </Card.Body>
 
       <Card.Footer className="d-flex justify-content-between">
-        <Button size="sm" variant="outline-primary" onClick={onEdit}>
+        <Button
+          size="sm"
+          variant="outline-primary"
+          aria-label={`Edit ${user.name}`}
+          onClick={onEdit}
+        >
           <PencilSquare />
         </Button>
-        <Button size="sm" variant="outline-danger" onClick={onDelete}>
+        <Button
+          size="sm"
+          variant="outline-danger"
+          aria-label={`Delete ${user.name}`}
+          onClick={onDelete}
+        >
           <Trash />
         </Button>
       </Card.Footer>

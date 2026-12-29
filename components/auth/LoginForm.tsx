@@ -8,6 +8,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { AppDispatch, RootState } from "@/store/store";
 import { loginRequest } from "@/store/auth/authactions";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 import Button from "react-bootstrap/Button";
 import Form from "react-bootstrap/Form";
@@ -42,16 +43,20 @@ export default function LoginForm() {
   /** 🔒 Redirect after login */
   useEffect(() => {
     if (isAuthenticated) {
-      router.push("/recipes");
+      const requested = new URLSearchParams(window.location.search).get("redirect");
+      const destination = requested?.startsWith("/") && !requested.startsWith("//")
+        ? requested
+        : "/home";
+      router.replace(destination);
     }
   }, [isAuthenticated, router]);
 
   /** ❗ Fix: Only depend on error, NOT showToast */
   useEffect(() => {
     if (error) {
-      showToast(error, "danger", 3000);
+      showToast(error, "danger");
     }
-  }, [error]); // <= fixed dependency
+  }, [error, showToast]);
 
   const onSubmit = (data: LoginFormData) => {
     dispatch(loginRequest(data.email, data.password));
@@ -60,7 +65,7 @@ export default function LoginForm() {
   return (
     <Form onSubmit={handleSubmit(onSubmit)}>
       {/* Email */}
-      <Form.Group className="mb-3">
+      <Form.Group className="mb-3" controlId="login-email">
         <Form.Label>Email</Form.Label>
         <Form.Control
           type="email"
@@ -75,7 +80,7 @@ export default function LoginForm() {
       </Form.Group>
 
       {/* Password */}
-      <Form.Group className="mb-4">
+      <Form.Group className="mb-3" controlId="login-password">
         <Form.Label>Password</Form.Label>
         <PasswordInput
           register={register("password")}
@@ -83,6 +88,12 @@ export default function LoginForm() {
           placeholder="Enter password"
         />
       </Form.Group>
+
+      <div className="d-flex justify-content-end mb-3">
+        <Link href="/forgot-password" className="small text-decoration-none">
+          Forgot password?
+        </Link>
+      </div>
 
       {/* Submit */}
       <Button

@@ -1,201 +1,312 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
-import {
-  fetchBookmarks,
-  deleteBookmark,
-  toggleFavorite,
-} from "@/store/bookmarks/actions";
-
-import {
-  Button,
-  InputGroup,
-  FormControl,
-  Pagination,
-  Row,
-  Col,
-} from "react-bootstrap";
+import { Button, Form, InputGroup, Pagination, Row, Col } from "react-bootstrap";
 import { Grid3x3GapFill, ListUl, PlusLg } from "react-bootstrap-icons";
-
 import BookmarkListItem from "@/components/bookmarks/BookmarkListItem";
 import BookmarkCard from "@/components/bookmarks/BookmarkCard";
 import BookmarkFormModal from "@/components/bookmarks/BookmarkFormModal";
+import { EmptyState, ErrorState, LoadingState } from "@/components/FeedbackState";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { Bookmark } from "@/store/bookmarks/types";
+import {
+  deleteBookmark,
+  fetchBookmarks,
+  toggleFavorite,
+} from "@/store/bookmarks/actions";
+
+type BookmarkSort = "recent" | "title" | "favorites";
 
 export default function BookmarksPage() {
-  const dispatch = useDispatch<any>();
-  const { list = [], loading = false } = useSelector(
-    (state: any) => state.bookmarks ?? {}
-  );
+  const dispatch = useAppDispatch();
+  const { list, loading, error, meta } = useAppSelector((state) => state.bookmarks);
 
   const [view, setView] = useState<"list" | "grid">("list");
   const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [sort, setSort] = useState<BookmarkSort>("recent");
+  const [showModal, setShowModal] = useState(false);
+  const [editing, setEditing] = useState<Bookmark | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [importError, setImportError] = useState("");
   const limit = 6;
 
-  const [search, setSearch] = useState("");
-  const [showModal, setShowModal] = useState(false);
-  const [editing, setEditing] = useState<any>(null);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setPage(1);
+      setDebouncedSearch(search.trim());
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [search]);
 
   useEffect(() => {
-    dispatch(fetchBookmarks());
-  }, []);
+    const controller = new AbortController();
+    dispatch(fetchBookmarks(page, limit, debouncedSearch, sort, controller.signal));
+    return () => controller.abort();
+  }, [dispatch, page, limit, debouncedSearch, sort]);
 
-  // Prevent failures
-  const safeList = Array.isArray(list) ? list : [];
-
-  const filtered = safeList.filter((b: any) =>
-    b?.title?.toLowerCase().includes(search.toLowerCase())
-  );
-
-  // favorites on top
-  const sorted = [
-    ...filtered.filter((b: any) => b.favorite),
-    ...filtered.filter((b: any) => !b.favorite),
-  ];
-
-  const totalPages = Math.max(1, Math.ceil(sorted.length / limit));
-  const paginated = sorted.slice((page - 1) * limit, page * limit);
-
-  function openCreate() {
+  const openCreate = () => {
     setEditing(null);
     setShowModal(true);
-  }
+  };
 
-  function openEdit(item: any) {
+  const openEdit = (item: Bookmark) => {
     setEditing(item);
     setShowModal(true);
-  }
+  };
 
-  const hasData = sorted.length > 0;
+  const refreshCurrentPage = () => {
+    dispatch(fetchBookmarks(page, limit, debouncedSearch, sort));
+  };
+
+  const handleDelete = async (id: string) => {
+    const deleted = await dispatch(deleteBookmark(id));
+    if (!deleted) return;
+    if (list.length === 1 && page > 1) {
+      setPage((current) => current - 1);
+      return;
+    }
+    refreshCurrentPage();
+  };
+
+  const handleFavorite = async (item: Bookmark) => {
+    const saved = await dispatch(toggleFavorite(item._id, !item.favorite));
+    if (saved) refreshCurrentPage();
+  };
+
+  const hasBookmarks = meta.total > 0 || list.length > 0;
+  const totalPages = Math.max(1, meta.totalPages ?? 1);
+  const firstPage = Math.max(1, page - 2);
+  const lastPage = Math.min(totalPages, page + 2);
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const runBulkAction = async (action: "delete" | "favorite" | "markRead") => {
+    if (selectedIds.length === 0) return;
+    setBulkBusy(true);
+    try {
+      const res = await fetch("/api/bookmarks/bulk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ action, ids: selectedIds }),
+      });
+      if (res.ok) {
+        setSelectedIds([]);
+        refreshCurrentPage();
+      }
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const handleImportJson = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setImportError("");
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const res = await fetch("/api/bookmarks/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(parsed),
+      });
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => null);
+        setImportError(errJson?.error?.message || "Failed to import bookmarks JSON");
+        return;
+      }
+      refreshCurrentPage();
+    } catch {
+      setImportError("Invalid JSON file. Please provide valid bookmark JSON.");
+    } finally {
+      event.target.value = "";
+    }
+  };
 
   return (
-    <div
-      className="container py-4"
-      style={{
-        maxHeight: "calc(100vh - 100px)",
-        overflowY: "auto",
-      }}
-    >
-      {/* TITLE */}
-      <div className="d-flex justify-content-between align-items-center mb-4">
-        <h3 className="fw-bold">My Bookmarks</h3>
-
-        <Button variant="success" onClick={openCreate}>
-          <PlusLg /> New Bookmark
-        </Button>
+    <div className="py-3">
+      <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <h2 className="h3 fw-bold mb-0">My Bookmarks</h2>
+        <div className="d-flex flex-wrap gap-2">
+          <label className="btn btn-outline-secondary mb-0">
+            Import JSON
+            <input type="file" accept="application/json" hidden onChange={handleImportJson} />
+          </label>
+          <Button onClick={openCreate}>
+            <PlusLg className="me-1" aria-hidden="true" /> New Bookmark
+          </Button>
+        </div>
       </div>
 
-      {/* Show search + view buttons ONLY WHEN DATA EXISTS */}
-      {hasData && (
-        <div className="d-flex justify-content-between align-items-center mb-3">
-          <InputGroup style={{ width: 350 }}>
-            <FormControl
-              placeholder="Search bookmarks..."
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-            />
-          </InputGroup>
+      {importError && (
+        <div className="alert alert-danger py-2" role="alert">
+          {importError}
+        </div>
+      )}
 
-          <div>
+      {selectedIds.length > 0 && (
+        <div className="d-flex flex-wrap align-items-center gap-2 mb-3 p-2 border rounded surface-card">
+          <span className="small fw-semibold">{selectedIds.length} selected</span>
+          <Button size="sm" variant="outline-warning" disabled={bulkBusy} onClick={() => runBulkAction("favorite")}>
+            Favorite
+          </Button>
+          <Button size="sm" variant="outline-success" disabled={bulkBusy} onClick={() => runBulkAction("markRead")}>
+            Mark Read
+          </Button>
+          <Button size="sm" variant="outline-danger" disabled={bulkBusy} onClick={() => runBulkAction("delete")}>
+            Delete Selected
+          </Button>
+          <Button size="sm" variant="link" onClick={() => setSelectedIds([])}>
+            Clear
+          </Button>
+        </div>
+      )}
+
+      <div className="bookmarkToolbar d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <InputGroup className="bookmarkSearch">
+          <Form.Control
+            type="search"
+            aria-label="Search bookmarks"
+            placeholder="Search bookmarks…"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </InputGroup>
+
+        <div className="d-flex flex-wrap align-items-center gap-2">
+          <Form.Select
+            aria-label="Sort bookmarks"
+            value={sort}
+            onChange={(event) => setSort(event.target.value as BookmarkSort)}
+          >
+            <option value="recent">Recently updated</option>
+            <option value="title">Title A to Z</option>
+            <option value="favorites">Favorites first</option>
+          </Form.Select>
+          <div className="d-flex gap-1" role="group" aria-label="Bookmark layout">
             <Button
+              type="button"
               variant={view === "list" ? "primary" : "outline-primary"}
-              className="me-2"
               onClick={() => setView("list")}
+              aria-label="List view"
+              aria-pressed={view === "list"}
+              title="List view"
             >
-              <ListUl />
+              <ListUl aria-hidden="true" />
             </Button>
-
             <Button
+              type="button"
               variant={view === "grid" ? "primary" : "outline-primary"}
               onClick={() => setView("grid")}
+              aria-label="Grid view"
+              aria-pressed={view === "grid"}
+              title="Grid view"
             >
-              <Grid3x3GapFill />
+              <Grid3x3GapFill aria-hidden="true" />
             </Button>
           </div>
         </div>
-      )}
+      </div>
 
-      {/* NO DATA MESSAGE */}
-      {!loading && !hasData && (
-        <div className="text-center py-5 text-muted fs-5">
-          No bookmarks found. Click <strong>New Bookmark</strong> to add one.
+      {importError && (
+        <div className="alert alert-danger py-2" role="alert">
+          {importError}
         </div>
       )}
 
-      {/* LIST VIEW */}
-      {hasData && view === "list" && (
+      {error && <ErrorState message={error} onRetry={refreshCurrentPage} />}
+
+      {loading ? (
+        <LoadingState label="Loading bookmarks" />
+      ) : error && !list.length ? null : !hasBookmarks ? (
+        <EmptyState
+          id="bookmarks-empty-title"
+          title={debouncedSearch ? "No bookmarks match your search" : "No bookmarks yet"}
+          description={debouncedSearch ? "Try a different search term." : "Save a link to keep useful pages close at hand."}
+          action={debouncedSearch ? (
+            <Button type="button" variant="outline-secondary" onClick={() => setSearch("")}>Clear search</Button>
+          ) : (
+            <Button onClick={openCreate}><PlusLg className="me-1" aria-hidden="true" /> Add your first bookmark</Button>
+          )}
+        />
+      ) : view === "list" ? (
         <div>
-          {paginated.map((item: any) => (
-            <BookmarkListItem
-              key={item._id}
-              item={item}
-              onEdit={() => openEdit(item)}
-              onDelete={() => dispatch(deleteBookmark(item._id))}
-              onFavorite={() => dispatch(toggleFavorite(item._id))}
-            />
+          {list.map((item) => (
+            <div key={item._id} className="d-flex align-items-start gap-2">
+              <Form.Check
+                type="checkbox"
+                className="mt-3"
+                aria-label={`Select ${item.title}`}
+                checked={selectedIds.includes(item._id)}
+                onChange={() => toggleSelect(item._id)}
+              />
+              <div className="flex-grow-1 min-w-0">
+                <BookmarkListItem
+                  item={item}
+                  onEdit={() => openEdit(item)}
+                  onDelete={() => handleDelete(item._id)}
+                  onFavorite={() => handleFavorite(item)}
+                />
+              </div>
+            </div>
           ))}
         </div>
-      )}
-
-      {/* GRID VIEW */}
-      {hasData && view === "grid" && (
-        <Row>
-          {paginated.map((item: any) => (
-            <Col md={4} key={item._id} className="mb-4">
+      ) : (
+        <Row className="g-3">
+          {list.map((item) => (
+            <Col xs={12} md={6} xl={4} key={item._id}>
               <BookmarkCard
                 item={item}
                 onEdit={() => openEdit(item)}
-                onDelete={() => dispatch(deleteBookmark(item._id))}
-                onFavorite={() => dispatch(toggleFavorite(item._id))}
+                onDelete={() => handleDelete(item._id)}
+                onFavorite={() => handleFavorite(item)}
               />
             </Col>
           ))}
         </Row>
       )}
 
-      {/* PAGINATION — Only show when list has data */}
-      {hasData && (
+      {!loading && hasBookmarks && totalPages > 1 && (
         <div className="d-flex justify-content-center mt-3">
-          <Pagination>
-            <Pagination.First
-              disabled={page === 1}
-              onClick={() => setPage(1)}
-            />
-            <Pagination.Prev
-              disabled={page === 1}
-              onClick={() => setPage(page - 1)}
-            />
-            {[...Array(totalPages)].map((_, i) => (
+          <Pagination className="flex-wrap">
+            <Pagination.First disabled={page === 1} onClick={() => setPage(1)} />
+            <Pagination.Prev disabled={page === 1} onClick={() => setPage((current) => current - 1)} />
+            {Array.from({ length: lastPage - firstPage + 1 }, (_, index) => firstPage + index).map((pageNumber) => (
               <Pagination.Item
-                key={i + 1}
-                active={page === i + 1}
-                onClick={() => setPage(i + 1)}
+                key={pageNumber}
+                active={pageNumber === page}
+                onClick={() => setPage(pageNumber)}
+                aria-label={`Page ${pageNumber}`}
               >
-                {i + 1}
+                {pageNumber}
               </Pagination.Item>
             ))}
-
-            <Pagination.Next
-              disabled={page === totalPages}
-              onClick={() => setPage(page + 1)}
-            />
-            <Pagination.Last
-              disabled={page === totalPages}
-              onClick={() => setPage(totalPages)}
-            />
+            <Pagination.Next disabled={page === totalPages} onClick={() => setPage((current) => current + 1)} />
+            <Pagination.Last disabled={page === totalPages} onClick={() => setPage(totalPages)} />
           </Pagination>
         </div>
       )}
 
-      {/* MODAL */}
       {showModal && (
         <BookmarkFormModal
           show={showModal}
           editing={editing}
-          onClose={() => setShowModal(false)}
+          onSaved={() => {
+            setPage(1);
+            dispatch(fetchBookmarks(1, limit, debouncedSearch, sort));
+          }}
+          onClose={() => {
+            setShowModal(false);
+          }}
         />
       )}
     </div>

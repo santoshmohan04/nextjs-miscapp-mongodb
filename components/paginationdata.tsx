@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 
 type PaginationDataProps = {
-  data: any[]; // Replace 'any' with a specific type if known
+  data: unknown[];
   currentpage: number;
   itemsPerPage: number;
   changePage: (page: number) => void;

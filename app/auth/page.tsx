@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Tabs from "react-bootstrap/Tabs";
 import Tab from "react-bootstrap/Tab";
 import Card from "react-bootstrap/Card";
@@ -11,6 +11,7 @@ export default function AuthPage() {
   const [key, setKey] = useState("login");
 
   return (
+    <div className="container">
     <div
       style={{
         maxWidth: "450px",
@@ -24,6 +25,8 @@ export default function AuthPage() {
           onSelect={(k) => setKey(k || "login")}
           className="mb-3"
           justify
+          mountOnEnter
+          unmountOnExit
         >
           <Tab eventKey="login" title="Login">
             <Login />
@@ -34,6 +37,7 @@ export default function AuthPage() {
           </Tab>
         </Tabs>
       </Card>
+    </div>
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import {
   Button,
+  Alert,
   InputGroup,
   FormControl,
   Row,
@@ -14,8 +15,6 @@ import {
   Grid3x3GapFill,
   ListUl,
 } from "react-bootstrap-icons";
-
-import { useDispatch, useSelector } from "react-redux";
 
 import {
   fetchAuthUsers,
@@ -31,13 +30,15 @@ import {
 
 import UserFormModal from "@/components/users/UserFormModal";
 import { useToast } from "@/components/ToastMessage";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import type { AuthUser } from "@/store/authusers/types";
 
 export default function AuthUsersPage() {
-  const dispatch = useDispatch<any>();
+  const dispatch = useAppDispatch();
   const { showToast } = useToast();
 
   // Redux state
-  const { users, loading, meta } = useSelector((state: any) => state.authUsers);
+  const { users, loading, meta, error } = useAppSelector((state) => state.authUsers);
 
   // UI state
   const [view, setView] = useState<"grid" | "list">("grid");
@@ -46,7 +47,7 @@ export default function AuthUsersPage() {
 
   // Modal state
   const [showModal, setShowModal] = useState(false);
-  const [editingUser, setEditingUser] = useState(null);
+  const [editingUser, setEditingUser] = useState<AuthUser | null>(null);
 
   const limit = 12;
 
@@ -62,7 +63,7 @@ export default function AuthUsersPage() {
   }
 
   // Open Edit modal
-  function openEdit(user: any) {
+  function openEdit(user: AuthUser) {
     setEditingUser(user);
     setShowModal(true);
   }
@@ -70,8 +71,12 @@ export default function AuthUsersPage() {
   // Delete user
   async function onDelete(id: string) {
     if (!confirm("Delete user permanently?")) return;
-    await dispatch(removeAuthUser(id));
-    showToast("User deleted successfully", "success");
+    try {
+      await dispatch(removeAuthUser(id));
+      showToast("User deleted successfully", "success");
+    } catch {
+      showToast("Unable to delete user", "danger");
+    }
   }
 
   // Pagination pages
@@ -83,12 +88,13 @@ export default function AuthUsersPage() {
       {/* HEADER */}
       <div className="d-flex justify-content-between align-items-center mb-3">
 
-        <h3 className="fw-bold">Auth Users</h3>
+        <h2 className="h3 fw-bold">Auth Users</h2>
 
         {/* Search */}
         <InputGroup style={{ width: 350 }}>
           <FormControl
             placeholder="Search name..."
+            aria-label="Search users by name"
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
@@ -102,6 +108,7 @@ export default function AuthUsersPage() {
           <Button
             variant={view === "grid" ? "primary" : "outline-primary"}
             onClick={() => setView("grid")}
+            aria-label="Grid view"
             className="me-2"
           >
             <Grid3x3GapFill />
@@ -110,6 +117,7 @@ export default function AuthUsersPage() {
           <Button
             variant={view === "list" ? "primary" : "outline-primary"}
             onClick={() => setView("list")}
+            aria-label="List view"
           >
             <ListUl />
           </Button>
@@ -123,6 +131,8 @@ export default function AuthUsersPage() {
 
       <hr />
 
+      {error && <Alert variant="danger">{error}</Alert>}
+
       {/* GRID or LIST VIEW */}
       {view === "grid" ? (
         <Row>
@@ -132,7 +142,7 @@ export default function AuthUsersPage() {
                   <UserCardSkeleton />
                 </Col>
               ))
-            : users.map((u: any) => (
+            : users.map((u) => (
                 <Col key={u._id} md={3} className="mb-4">
                   <UserCard
                     user={u}
@@ -146,7 +156,7 @@ export default function AuthUsersPage() {
         <div>
           {loading
             ? [...Array(8)].map((_, i) => <UserListSkeleton key={i} />)
-            : users.map((u: any) => (
+            : users.map((u) => (
                 <UserListItem
                   key={u._id}
                   user={u}

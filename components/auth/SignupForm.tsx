@@ -44,16 +44,16 @@ export default function SignupForm() {
   /** 🔒 Redirect on signup success */
   useEffect(() => {
     if (isAuthenticated) {
-      router.push("/recipes");
+      router.replace("/home");
     }
   }, [isAuthenticated, router]);
 
   /** ❗ Fix: Only trigger on error */
   useEffect(() => {
     if (error) {
-      showToast(error, "danger", 3000);
+      showToast(error, "danger");
     }
-  }, [error]);
+  }, [error, showToast]);
 
   const onSubmit = (data: SignupFormData) => {
     dispatch(registerUser(data.name, data.email, data.password));

@@ -3,7 +3,7 @@
 import CloseButton from "react-bootstrap/CloseButton";
 import Button from "react-bootstrap/Button";
 import React, { useState } from "react";
-import { useDispatch } from "react-redux";
+import { useAppDispatch } from "@/store/hooks";
 import { addRecipe, updateRecipe } from "@/store/recipies/recipiesactions";
 import { Recipe } from "@/store/recipies/recipiesreducers";
 
@@ -24,7 +24,7 @@ type Props = {
 };
 
 export default function AddRecipe({ onClose, initial = null, onSaved }: Props) {
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
 
   const [name, setName] = useState(initial?.name ?? "");
   const [imagePath, setImagePath] = useState(initial?.imagePath ?? "");
@@ -72,10 +72,10 @@ export default function AddRecipe({ onClose, initial = null, onSaved }: Props) {
     try {
       let saved: Recipe;
       if (initial?._id) {
-        saved = await dispatch(updateRecipe(initial._id, payload) as any);
+        saved = await dispatch(updateRecipe(initial._id, payload));
         alert("Recipe updated");
       } else {
-        saved = await dispatch(addRecipe(payload) as any);
+        saved = await dispatch(addRecipe(payload));
         setName("");
         setImagePath("");
         setDescription("");
@@ -85,15 +85,15 @@ export default function AddRecipe({ onClose, initial = null, onSaved }: Props) {
 
       if (onSaved) onSaved(saved);
       if (onClose) onClose();
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
-      alert("Error saving recipe: " + (err.message || err));
+      alert("Error saving recipe: " + (err instanceof Error ? err.message : String(err)));
     }
   };
 
   return (
     <div className="row">
-      <div className="col-7">
+      <div className="col-12 col-md-7">
         <form onSubmit={handleSubmit}>
           <div className="form-group">
             <label htmlFor="name">Name</label>

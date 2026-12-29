@@ -2,6 +2,17 @@
 
 import { useEffect } from "react";
 
+type SwaggerRequest = { credentials?: RequestCredentials };
+type SwaggerUI = {
+  presets: { apis: unknown };
+  (options: {
+    url: string;
+    dom_id: string;
+    presets: unknown[];
+    requestInterceptor: (request: SwaggerRequest) => SwaggerRequest;
+  }): unknown;
+};
+
 export default function ApiDocsPage() {
   useEffect(() => {
     // Load Swagger UI script dynamically from CDN
@@ -10,17 +21,17 @@ export default function ApiDocsPage() {
     script.async = true;
 
     script.onload = () => {
-      // @ts-ignore - injected by CDN
-      window.SwaggerUIBundle({
+      const swaggerUI = (window as Window & { SwaggerUIBundle?: SwaggerUI }).SwaggerUIBundle;
+      if (!swaggerUI) return;
+      swaggerUI({
         url: "/api/docs",
         dom_id: "#swagger-container",
         presets: [
-          // @ts-ignore
-          window.SwaggerUIBundle.presets.apis,
+          swaggerUI.presets.apis,
         ],
-        requestInterceptor: (req: any) => {
-          req.credentials = "include";
-          return req;
+        requestInterceptor: (request) => {
+          request.credentials = "include";
+          return request;
         },
       });
     };

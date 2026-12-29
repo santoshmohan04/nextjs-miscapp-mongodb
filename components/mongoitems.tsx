@@ -13,20 +13,29 @@ export default function MongoItems() {
   const [form, setForm] = useState({ name: "", description: "" });
 
   useEffect(() => {
-    fetchItems();
+    let cancelled = false;
+    fetch("/api/items")
+      .then((res) => res.json())
+      .then((data: { data?: ItemsData[] }) => {
+        if (!cancelled) setItems(Array.isArray(data.data) ? data.data : []);
+      })
+      .catch(() => {
+        if (!cancelled) setItems([]);
+      });
+    return () => { cancelled = true; };
   }, []);
 
   const fetchItems = async () => {
     const res = await fetch("/api/items");
-    const data = await res.json();
-    setItems(data.data);
+    const data = (await res.json()) as { data?: ItemsData[] };
+    setItems(Array.isArray(data.data) ? data.data : []);
   };
 
-  const handleChange = (e: any) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = async (e: any) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     try {
       await fetch("/api/items", {

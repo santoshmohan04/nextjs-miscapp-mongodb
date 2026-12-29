@@ -2,8 +2,8 @@ export interface Bookmark {
   _id: string;
   title: string;
   link: string;
-  description: string;
-  category: string;
+  description?: string;
+  category?: string;
   thumbnail?: string;
   favorite?: boolean;
   createdAt?: string;
@@ -29,4 +29,3 @@ export const DELETE_BOOKMARK_SUCCESS = "DELETE_BOOKMARK_SUCCESS";
 export const DELETE_BOOKMARK_FAIL = "DELETE_BOOKMARK_FAIL";
 
 export const SEARCH_BOOKMARKS = "SEARCH_BOOKMARKS";
-export const TOGGLE_FAVORITE = "TOGGLE_FAVORITE"; // ⭐ Add favorite toggle

@@ -2,12 +2,15 @@
 "use client";
 import { Button } from "react-bootstrap";
 import { PencilSquare, Trash } from "react-bootstrap-icons";
+import type { AuthUser } from "@/store/authusers/types";
 
-export default function UserListItem({ user, onEdit, onDelete }: any) {
+type Props = { user: AuthUser; onEdit: () => void; onDelete: () => void };
+export default function UserListItem({ user, onEdit, onDelete }: Props) {
   return (
     <div className="d-flex align-items-center p-2 border rounded mb-2 shadow-sm">
       <img
         src={user.profilepic}
+        alt={user.name}
         style={{
           width: 50,
           height: 50,

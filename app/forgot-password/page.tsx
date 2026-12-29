@@ -1,92 +1,129 @@
 "use client";
 
-import { useForm } from "react-hook-form";
-import { yupResolver } from "@hookform/resolvers/yup";
-import * as yup from "yup";
-
-import { useToast } from "@/components/ToastMessage";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
+import Link from "next/link";
+import Alert from "react-bootstrap/Alert";
 import Button from "react-bootstrap/Button";
+import Card from "react-bootstrap/Card";
 import Form from "react-bootstrap/Form";
-import Spinner from "react-bootstrap/Spinner";
-import axios from "axios";
-
-const forgotSchema = yup.object().shape({
-  email: yup.string().email("Invalid email").required("Email is required"),
-});
-
-interface ForgotFormData {
-  email: string;
-}
 
 export default function ForgotPasswordPage() {
-  const { showToast } = useToast();
+  const [email, setEmail] = useState("");
+  const [token, setToken] = useState("");
+  const [password, setPassword] = useState("");
+  const [step, setStep] = useState<"request" | "reset">("request");
   const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors, isValid },
-  } = useForm<ForgotFormData>({
-    resolver: yupResolver(forgotSchema),
-    mode: "onChange",
-  });
-
-  const onSubmit = async (data: ForgotFormData) => {
+  const handleRequest = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setLoading(true);
+    setError("");
+    setMessage("");
     try {
-      setLoading(true);
-
-      const res = await axios.post("/api/auth/forgot-password", data, {
-        withCredentials: true,
+      const res = await fetch("/api/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
       });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        setError(json?.error?.message || "Unable to request reset");
+      } else {
+        setMessage(json.data?.message || "Reset instructions generated.");
+        if (json.data?.resetToken) {
+          setToken(json.data.resetToken);
+        }
+        setStep("reset");
+      }
+    } catch {
+      setError("Network error while requesting reset");
+    } finally {
+      setLoading(false);
+    }
+  };
 
-      showToast(res.data.message || "Email sent!", "success", 3000);
-    } catch (err: any) {
-      showToast(
-        err.response?.data?.error || "Something went wrong",
-        "danger",
-        3000
-      );
+  const handleReset = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setLoading(true);
+    setError("");
+    setMessage("");
+    try {
+      const res = await fetch("/api/auth/reset-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token, password }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        setError(json?.error?.message || "Unable to reset password");
+      } else {
+        setMessage(json.data?.message || "Password reset successfully.");
+      }
+    } catch {
+      setError("Network error while resetting password");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div style={{ maxWidth: "400px", margin: "50px auto" }}>
-      <h2 className="mb-4">Forgot Password</h2>
+    <div className="container">
+      <div style={{ maxWidth: "460px", margin: "60px auto" }}>
+        <Card className="shadow-lg p-4 rounded-4">
+          <h1 className="h4 mb-3">Reset Password</h1>
+          {error && <Alert variant="danger">{error}</Alert>}
+          {message && <Alert variant="success">{message}</Alert>}
 
-      <Form onSubmit={handleSubmit(onSubmit)}>
-        {/* Email */}
-        <Form.Group className="mb-3">
-          <Form.Label>Email</Form.Label>
-          <Form.Control
-            type="email"
-            placeholder="Enter your email"
-            {...register("email")}
-            isInvalid={!!errors.email}
-          />
-          <Form.Control.Feedback type="invalid">
-            {errors.email?.message}
-          </Form.Control.Feedback>
-        </Form.Group>
-
-        {/* Submit Button */}
-        <Button
-          type="submit"
-          className="w-100 d-flex align-items-center justify-content-center"
-          disabled={!isValid || loading}
-        >
-          {loading ? (
-            <>
-              <Spinner animation="border" size="sm" className="me-2" />{" "}
-              Sending...
-            </>
+          {step === "request" ? (
+            <Form onSubmit={handleRequest}>
+              <Form.Group className="mb-3" controlId="forgot-email">
+                <Form.Label>Email</Form.Label>
+                <Form.Control
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Enter your account email"
+                />
+              </Form.Group>
+              <Button type="submit" className="w-100" disabled={loading}>
+                {loading ? "Sending..." : "Request Reset Token"}
+              </Button>
+            </Form>
           ) : (
-            "Send Reset Link"
+            <Form onSubmit={handleReset}>
+              <Form.Group className="mb-3" controlId="reset-token">
+                <Form.Label>Reset Token</Form.Label>
+                <Form.Control
+                  required
+                  value={token}
+                  onChange={(e) => setToken(e.target.value)}
+                  placeholder="Paste reset token"
+                />
+              </Form.Group>
+              <Form.Group className="mb-3" controlId="reset-password">
+                <Form.Label>New Password</Form.Label>
+                <Form.Control
+                  type="password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="At least 8 chars, 1 uppercase, 1 symbol"
+                />
+              </Form.Group>
+              <Button type="submit" className="w-100" disabled={loading}>
+                {loading ? "Resetting..." : "Reset Password"}
+              </Button>
+            </Form>
           )}
-        </Button>
-      </Form>
+
+          <div className="mt-3 text-center">
+            <Link href="/auth">Back to Sign In</Link>
+          </div>
+        </Card>
+      </div>
     </div>
   );
 }

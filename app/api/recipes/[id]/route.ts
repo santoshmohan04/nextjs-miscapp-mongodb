@@ -1,8 +1,57 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import { Recipe } from "@/models/Recipe";
 import { getSessionUser } from "@/lib/auth";
 import mongoose from "mongoose";
+import { errorResponse, successResponse } from "@/lib/api-response";
+import { logActivity } from "@/lib/activity-log";
+
+function parseTags(input: unknown): string[] {
+  if (Array.isArray(input)) {
+    return Array.from(
+      new Set(input.map((tag) => String(tag).trim()).filter(Boolean))
+    );
+  }
+
+  if (typeof input === "string") {
+    return Array.from(
+      new Set(input.split(",").map((tag) => tag.trim()).filter(Boolean))
+    );
+  }
+
+  return [];
+}
+
+// ------------------------
+// GET RECIPE BY ID
+// ------------------------
+export async function GET(
+  _req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    await connectDB();
+
+    const user = await getSessionUser();
+    if (!user) {
+      return errorResponse("Unauthorized", 401, "UNAUTHORIZED");
+    }
+
+    const { id } = await params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return errorResponse("Invalid recipe ID", 400, "INVALID_RECIPE_ID");
+    }
+
+    const recipe = await Recipe.findOne({ _id: id, createdBy: user._id }).lean();
+    if (!recipe) {
+      return errorResponse("Recipe not found", 404, "RECIPE_NOT_FOUND");
+    }
+
+    return successResponse(recipe);
+  } catch {
+    return errorResponse("Failed to fetch recipe", 500, "RECIPE_FETCH_FAILED");
+  }
+}
 
 // ------------------------
 // UPDATE RECIPE
@@ -16,36 +65,55 @@ export async function PUT(
 
     const user = await getSessionUser();
     if (!user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return errorResponse("Unauthorized", 401, "UNAUTHORIZED");
     }
 
     const { id } = await params;
 
     // Validate id
     if (!mongoose.Types.ObjectId.isValid(id)) {
-      return NextResponse.json({ error: "Invalid recipe ID" }, { status: 400 });
+      return errorResponse("Invalid recipe ID", 400, "INVALID_RECIPE_ID");
     }
 
     const recipe = await Recipe.findById(id);
     if (!recipe) {
-      return NextResponse.json({ error: "Recipe not found" }, { status: 404 });
+      return errorResponse("Recipe not found", 404, "RECIPE_NOT_FOUND");
     }
 
     // Check recipe ownership
     if (recipe.createdBy.toString() !== user._id.toString()) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      return errorResponse("Forbidden", 403, "FORBIDDEN");
     }
 
     const body = await req.json();
 
-    const updated = await Recipe.findByIdAndUpdate(id, body, {
+    const payload: Record<string, unknown> = {};
+    for (const key of ["name", "description", "imagePath", "ingredients"] as const) {
+      if (body?.[key] !== undefined) payload[key] = body[key];
+    }
+
+    if (body?.favorite !== undefined) {
+      payload.favorite = Boolean(body.favorite);
+    }
+
+    if (body?.tags !== undefined) {
+      payload.tags = parseTags(body.tags);
+    }
+
+    const updated = await Recipe.findByIdAndUpdate(id, payload, {
       new: true,
       runValidators: true,
     });
 
-    return NextResponse.json(updated, { status: 200 });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    if (updated) {
+      await logActivity(user._id, "RECIPE_UPDATED", "recipe", updated._id, {
+        name: updated.name,
+      });
+    }
+
+    return successResponse(updated);
+  } catch {
+    return errorResponse("Failed to update recipe", 500, "RECIPE_UPDATE_FAILED");
   }
 }
 
@@ -61,35 +129,38 @@ export async function DELETE(
 
     const user = await getSessionUser();
     if (!user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return errorResponse("Unauthorized", 401, "UNAUTHORIZED");
     }
 
     const { id } = await params;
 
     if (!mongoose.Types.ObjectId.isValid(id)) {
-      return NextResponse.json({ error: "Invalid recipe ID" }, { status: 400 });
+      return errorResponse("Invalid recipe ID", 400, "INVALID_RECIPE_ID");
     }
 
     const recipe = await Recipe.findById(id);
     if (!recipe) {
-      return NextResponse.json({ error: "Recipe not found" }, { status: 404 });
+      return errorResponse("Recipe not found", 404, "RECIPE_NOT_FOUND");
     }
 
     // Check ownership
     if (recipe.createdBy.toString() !== user._id.toString()) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      return errorResponse("Forbidden", 403, "FORBIDDEN");
     }
 
     const deleted = await Recipe.findByIdAndDelete(id);
 
-    return NextResponse.json(
-      {
-        message: "Recipe deleted successfully",
-        recipe: deleted,
-      },
-      { status: 200 }
-    );
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    if (deleted) {
+      await logActivity(user._id, "RECIPE_DELETED", "recipe", deleted._id, {
+        name: deleted.name,
+      });
+    }
+
+    return successResponse({
+      message: "Recipe deleted successfully",
+      recipe: deleted,
+    });
+  } catch {
+    return errorResponse("Failed to delete recipe", 500, "RECIPE_DELETE_FAILED");
   }
 }

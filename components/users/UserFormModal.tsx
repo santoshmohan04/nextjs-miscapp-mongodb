@@ -11,20 +11,22 @@ import {
 } from "react-bootstrap";
 
 import { useState, useEffect } from "react";
-import { useDispatch } from "react-redux";
+import type { FormEvent } from "react";
 
 import {
   addAuthUser,
   updateAuthUser,
 } from "@/store/authusers/authusersactions";
 
-import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
-import { storage } from "@/utils/firebaseConfig";
-
+import Avatar from "@/components/Avatar";
+import { AVAILABLE_AVATARS } from "@/lib/avatars";
 import { useToast } from "@/components/ToastMessage";
+import { useAppDispatch } from "@/store/hooks";
+import type { AuthUser, AuthUserInput } from "@/store/authusers/types";
 
-export default function UserFormModal({ show, onHide, editingUser }: any) {
-  const dispatch = useDispatch<any>();
+type Props = { show: boolean; onHide: () => void; editingUser: AuthUser | null };
+export default function UserFormModal({ show, onHide, editingUser }: Props) {
+  const dispatch = useAppDispatch();
   const { showToast } = useToast();
 
   // ----------------------------
@@ -35,14 +37,11 @@ export default function UserFormModal({ show, onHide, editingUser }: any) {
     email: "",
     password: "",
     confirmPassword: "",
+    avatarKey: "",
     profilepic: "",
   });
 
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
-
   const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState(false);
 
   // ----------------------------
   // LOAD USER DATA FOR EDIT MODE
@@ -54,40 +53,25 @@ export default function UserFormModal({ show, onHide, editingUser }: any) {
         email: editingUser.email,
         password: "",
         confirmPassword: "",
+        avatarKey: editingUser.avatarKey || "",
         profilepic: editingUser.profilepic || "",
       });
-
-      setPreview(editingUser.profilepic || null);
-      setSelectedFile(null);
     } else {
       setForm({
         name: "",
         email: "",
         password: "",
         confirmPassword: "",
+        avatarKey: "",
         profilepic: "",
       });
-
-      setPreview(null);
-      setSelectedFile(null);
     }
   }, [editingUser, show]);
 
   // ----------------------------
-  // FILE HANDLER
-  // ----------------------------
-  function handleFileChange(e: any) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    setSelectedFile(file);
-    setPreview(URL.createObjectURL(file));
-  }
-
-  // ----------------------------
   // SUBMIT HANDLER
   // ----------------------------
-  async function handleSubmit(e: any) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
     setSaving(true);
@@ -99,34 +83,12 @@ export default function UserFormModal({ show, onHide, editingUser }: any) {
         return;
       }
 
-      let profilePicURL = form.profilepic;
-
-      // -------- Upload new image if selected --------
-      if (selectedFile) {
-        try {
-          setUploading(true);
-
-          const storageRef = ref(
-            storage,
-            `authusers/${Date.now()}-${selectedFile.name}`
-          );
-          const snapshot = await uploadBytes(storageRef, selectedFile);
-
-          profilePicURL = await getDownloadURL(snapshot.ref);
-        } catch {
-          showToast("Image upload failed", "danger");
-          setSaving(false);
-          return;
-        } finally {
-          setUploading(false);
-        }
-      }
-
       // -------- Build Payload --------
-      const payload: any = {
+      const payload: AuthUserInput = {
         name: form.name,
         email: form.email,
-        profilepic: profilePicURL,
+        avatarKey: form.avatarKey || undefined,
+        profilepic: form.profilepic || undefined,
       };
 
       // Create (password required)
@@ -150,7 +112,7 @@ export default function UserFormModal({ show, onHide, editingUser }: any) {
 
       onHide();
     } catch {
-      showToast("Something went wrong!", "danger");
+      showToast("Unable to save user", "danger");
     } finally {
       setSaving(false);
     }
@@ -217,44 +179,29 @@ export default function UserFormModal({ show, onHide, editingUser }: any) {
 
             {/* RIGHT SIDE */}
             <Col md={5} className="text-center">
-              <Form.Label>Profile Picture</Form.Label>
+              <Form.Label htmlFor="user-avatar-select">Avatar</Form.Label>
 
-              <div className="mb-3">
-                {preview || form.profilepic ? (
-                  <img
-                    src={preview || form.profilepic}
-                    alt="preview"
-                    style={{
-                      width: 150,
-                      height: 150,
-                      objectFit: "cover",
-                      borderRadius: "50%",
-                      border: "2px solid #ccc",
-                    }}
-                  />
-                ) : (
-                  <div
-                    style={{
-                      width: 150,
-                      height: 150,
-                      background: "#eee",
-                      borderRadius: "50%",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      border: "2px solid #ccc",
-                    }}
-                  >
-                    No Image
-                  </div>
-                )}
+              <div className="mb-3 d-flex justify-content-center">
+                <Avatar
+                  name={form.name || form.email || "User"}
+                  avatarKey={form.avatarKey || undefined}
+                  profilepic={form.profilepic || undefined}
+                  size="lg"
+                />
               </div>
 
-              <Form.Control
-                type="file"
-                accept="image/*"
-                onChange={handleFileChange}
-              />
+              <Form.Select
+                id="user-avatar-select"
+                value={form.avatarKey}
+                onChange={(e) => setForm({ ...form, avatarKey: e.target.value })}
+              >
+                <option value="">Initials (default)</option>
+                {AVAILABLE_AVATARS.map((item) => (
+                  <option key={item.key} value={item.key}>
+                    {item.label}
+                  </option>
+                ))}
+              </Form.Select>
             </Col>
           </Row>
         </Modal.Body>
@@ -267,9 +214,9 @@ export default function UserFormModal({ show, onHide, editingUser }: any) {
           <Button
             type="submit"
             variant="primary"
-            disabled={saving || uploading}
+            disabled={saving}
           >
-            {saving || uploading ? (
+            {saving ? (
               <>
                 <Spinner
                   as="span"

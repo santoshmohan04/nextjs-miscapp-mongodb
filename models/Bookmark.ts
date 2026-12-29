@@ -1,12 +1,15 @@
 import mongoose, { Schema, Document, Model } from "mongoose";
 
 export interface IBookmark {
+  createdBy: mongoose.Types.ObjectId;
   title: string;
   link: string;
   description?: string;
   category?: string;
+  tags?: string[];
   thumbnail?: string;
   favorite?: boolean;
+  isRead?: boolean;
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -17,23 +20,29 @@ export interface IBookmarkDocument extends IBookmark, Document {
 
 const BookmarkSchema = new Schema<IBookmarkDocument>(
   {
+    createdBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "AuthUser",
+      required: true,
+    },
     title: { type: String, required: true },
     link: { type: String, required: true },
     description: { type: String },
     category: { type: String },
+    tags: { type: [String], default: [], index: true },
     thumbnail: { type: String },
     favorite: { type: Boolean, default: false },
+    isRead: { type: Boolean, default: false },
   },
   { timestamps: true }
 );
 
-// ✅ Turbopack-safe model creation (NO UNION TYPE)
-let Bookmark: Model<IBookmarkDocument>;
+BookmarkSchema.index({ createdBy: 1, updatedAt: -1 });
+BookmarkSchema.index({ createdBy: 1, favorite: -1, updatedAt: -1 });
 
-if ((mongoose.models as any).Bookmark) {
-  Bookmark = mongoose.models.Bookmark as Model<IBookmarkDocument>;
-} else {
-  Bookmark = mongoose.model<IBookmarkDocument>("Bookmark", BookmarkSchema);
-}
+// ✅ Turbopack-safe model creation (NO UNION TYPE)
+const Bookmark: Model<IBookmarkDocument> =
+  (mongoose.models.Bookmark as Model<IBookmarkDocument> | undefined) ??
+  mongoose.model<IBookmarkDocument>("Bookmark", BookmarkSchema);
 
 export default Bookmark;
