@@ -46,7 +46,10 @@ test.describe("05 - Notes", () => {
       const titleField = adminPage.locator('input[type="text"], input:not([type])').first();
       await titleField.fill(noteEdited);
       const saveBtn = adminPage.getByRole("button", { name: /Save/i }).first();
-      await saveBtn.click();
+      await Promise.all([
+        adminPage.waitForResponse((r) => r.url().includes(`/api/notes/${noteId}`) && r.request().method() === "PUT"),
+        saveBtn.click(),
+      ]);
       await adminPage.reload();
       await expect(adminPage.locator(`input[value="${noteEdited}"]`).or(adminPage.getByText(noteEdited)).first()).toBeVisible({
         timeout: 10_000,

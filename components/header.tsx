@@ -102,7 +102,7 @@ export default function Header({ pageTitle, onMenuToggle, menuExpanded = false }
         {/* Page Title - Centered on desktop */}
         {pageTitle && (
           <div className={`${styles.pageTitle} d-none d-lg-block`}>
-            <h4>{pageTitle}</h4>
+            <h1 className="h4 mb-0">{pageTitle}</h1>
           </div>
         )}
 

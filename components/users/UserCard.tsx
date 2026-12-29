@@ -27,10 +27,20 @@ export default function UserCard({ user, onEdit, onDelete }: Props) {
       </Card.Body>
 
       <Card.Footer className="d-flex justify-content-between">
-        <Button size="sm" variant="outline-primary" onClick={onEdit}>
+        <Button
+          size="sm"
+          variant="outline-primary"
+          aria-label={`Edit ${user.name}`}
+          onClick={onEdit}
+        >
           <PencilSquare />
         </Button>
-        <Button size="sm" variant="outline-danger" onClick={onDelete}>
+        <Button
+          size="sm"
+          variant="outline-danger"
+          aria-label={`Delete ${user.name}`}
+          onClick={onDelete}
+        >
           <Trash />
         </Button>
       </Card.Footer>

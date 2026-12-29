@@ -168,7 +168,9 @@ test.describe("Administrator functional & RBAC suite", () => {
     await standardUserPage.goto("/authusers");
     const userAuthUsersRes = await standardUserPage.request.get("/api/authusers?limit=5");
     expect(userAuthUsersRes.status()).toBe(403);
-    await expect(standardUserPage.getByRole("alert")).toBeVisible({ timeout: 10_000 });
+    await expect(
+      standardUserPage.getByRole("alert").filter({ hasText: /Forbidden/i }).first()
+    ).toBeVisible({ timeout: 10_000 });
 
     // 2. Get admin ID from adminPage (read-only) for negative RBAC checks
     const adminMeRes = await adminPage.request.get("/api/auth/me");

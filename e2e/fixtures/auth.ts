@@ -149,35 +149,35 @@ export interface AuthFixtures {
 }
 
 export const test = base.extend<AuthFixtures>({
-  adminPage: async ({ browser }, use) => {
+  adminPage: async ({ browser }, provide) => {
     const { context, page } = await createContextWithStorageState(
       browser,
       ADMIN_STORAGE_STATE,
       "admin",
       loginAsAdmin
     );
-    await use(page);
+    await provide(page);
     await context.close();
   },
 
-  standardUserPage: async ({ browser }, use) => {
+  standardUserPage: async ({ browser }, provide) => {
     const { context, page } = await createContextWithStorageState(
       browser,
       STANDARD_USER_STORAGE_STATE,
       "user",
       loginAsStandardUser
     );
-    await use(page);
+    await provide(page);
     await context.close();
   },
 
-  unauthenticatedPage: async ({ browser }, use) => {
+  unauthenticatedPage: async ({ browser }, provide) => {
     const context = await browser.newContext({
       storageState: { cookies: [], origins: [] },
     });
     const page = await context.newPage();
     await loginAsUnauthenticatedUser(page);
-    await use(page);
+    await provide(page);
     await context.close();
   },
 });

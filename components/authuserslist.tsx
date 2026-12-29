@@ -88,7 +88,7 @@ export default function AuthUsersPage() {
       {/* HEADER */}
       <div className="d-flex justify-content-between align-items-center mb-3">
 
-        <h3 className="fw-bold">Auth Users</h3>
+        <h2 className="h3 fw-bold">Auth Users</h2>
 
         {/* Search */}
         <InputGroup style={{ width: 350 }}>

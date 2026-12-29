@@ -143,7 +143,7 @@ test.describe("06 - Accessibility & Browser-Level QA", () => {
 
         const unlabelledButtons = Array.from(document.querySelectorAll("button")).filter((b) => {
           const cs = getComputedStyle(b);
-          if (cs.display === "none" || cs.visibility === "hidden") return false;
+          if (cs.display === "none" || cs.visibility === "hidden" || b.offsetParent === null) return false;
           const name =
             b.getAttribute("aria-label") ||
             b.getAttribute("aria-labelledby") ||
@@ -157,7 +157,7 @@ test.describe("06 - Accessibility & Browser-Level QA", () => {
           document.querySelectorAll("input:not([type='hidden']), textarea, select")
         ).filter((inp) => {
           const cs = getComputedStyle(inp);
-          if (cs.display === "none" || cs.visibility === "hidden") return false;
+          if (cs.display === "none" || cs.visibility === "hidden" || (inp as HTMLElement).offsetParent === null) return false;
           const id = inp.getAttribute("id");
           const hasForLabel = id ? Boolean(document.querySelector(`label[for="${id}"]`)) : false;
           const wrappedByLabel = Boolean(inp.closest("label"));
@@ -195,6 +195,19 @@ test.describe("06 - Accessibility & Browser-Level QA", () => {
 
       expect(audit.mainCount).toBeGreaterThanOrEqual(1);
       expect(audit.navCount).toBeGreaterThanOrEqual(1);
+      if (["/home", "/notes", "/chatapp", "/profile", "/authusers"].includes(route)) {
+        expect(audit.unlabelledButtons, `Unlabelled buttons on ${route}`).toBe(0);
+        expect(audit.unlabelledInputs, `Unlabelled inputs on ${route}`).toBe(0);
+      }
+      for (const h of audit.headings) {
+        expect(h.text.length, `Empty heading on ${route}`).toBeGreaterThan(0);
+      }
+      const sectionHeadings = audit.headings.filter((h) => h.level <= 3);
+      for (let i = 1; i < sectionHeadings.length; i++) {
+        const prev = sectionHeadings[i - 1].level;
+        const curr = sectionHeadings[i].level;
+        expect(curr - prev, `Skipped heading level on ${route}`).toBeLessThanOrEqual(1);
+      }
     }
 
     console.log("A11Y_AUDIT_SUMMARY:", JSON.stringify(findings));

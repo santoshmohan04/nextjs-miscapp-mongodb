@@ -190,7 +190,7 @@ export default function HomeDashboardPage() {
   return (
     <div className="py-3">
       <div className="d-flex justify-content-between align-items-center mb-3">
-        <h3 className="mb-0">Home Dashboard</h3>
+        <h2 className="h3 mb-0">Home Dashboard</h2>
       </div>
 
       {error && (

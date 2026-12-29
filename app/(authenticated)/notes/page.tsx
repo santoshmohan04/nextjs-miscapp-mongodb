@@ -184,7 +184,7 @@ export default function NotesListPage() {
   return (
     <div className="py-3">
       <div className="d-flex justify-content-between align-items-center mb-3">
-        <h3 className="mb-0">My Notes</h3>
+        <h2 className="h3 mb-0">My Notes</h2>
       </div>
 
       {errorMessage && <ErrorState message={errorMessage} onRetry={fetchNotes} />}
@@ -195,7 +195,7 @@ export default function NotesListPage() {
           <Form onSubmit={handleCreate}>
             <Row className="g-3">
               <Col md={6}>
-                <Form.Group>
+                <Form.Group controlId="note-create-title">
                   <Form.Label>Title</Form.Label>
                   <Form.Control
                     value={title}
@@ -206,7 +206,7 @@ export default function NotesListPage() {
                 </Form.Group>
               </Col>
               <Col md={6}>
-                <Form.Group>
+                <Form.Group controlId="note-create-tags">
                   <Form.Label>Tags (comma separated)</Form.Label>
                   <Form.Control
                     value={tags}
@@ -216,7 +216,7 @@ export default function NotesListPage() {
                 </Form.Group>
               </Col>
               <Col xs={12}>
-                <Form.Group>
+                <Form.Group controlId="note-create-content">
                   <Form.Label>Content (Markdown)</Form.Label>
                   <Form.Control
                     as="textarea"
@@ -249,7 +249,7 @@ export default function NotesListPage() {
           <Form onSubmit={handleSearchSubmit}>
             <Row className="g-2 align-items-end">
               <Col md={5}>
-                <Form.Group>
+                <Form.Group controlId="note-search-query">
                   <Form.Label>Search</Form.Label>
                   <Form.Control
                     value={search}
@@ -259,7 +259,7 @@ export default function NotesListPage() {
                 </Form.Group>
               </Col>
               <Col md={4}>
-                <Form.Group>
+                <Form.Group controlId="note-filter-tag">
                   <Form.Label>Filter by tag</Form.Label>
                   <Form.Control
                     value={tagFilter}

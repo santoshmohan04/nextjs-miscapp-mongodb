@@ -20,7 +20,7 @@ test.describe("07 - Profile, Administration & Documentation", () => {
       // 1. Admin profile details & avatar persistence
       await adminPage.goto("/profile");
       await expect(adminPage.getByRole("main")).toBeVisible({ timeout: 15_000 });
-      await expect(adminPage.getByText("E2E Admin").first()).toBeVisible();
+      await expect(adminPage.getByRole("main").getByText("E2E Admin")).toBeVisible();
 
       const targetAvatar = originalAvatar === "avatar-2" ? "avatar-3" : "avatar-2";
       await adminPage.request.put("/api/profile/avatar", { data: { avatarKey: targetAvatar } });

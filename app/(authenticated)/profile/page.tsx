@@ -150,7 +150,6 @@ export default function ProfilePage() {
 
   return (
     <div className="container mt-5">
-      <h1></h1>
       {user && (
         <>
           <Row className="g-4">

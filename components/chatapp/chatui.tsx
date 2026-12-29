@@ -536,6 +536,7 @@ export default function ChatUI() {
 
         <div className={styles.inputArea}>
           <input
+            aria-label="Chat message"
             placeholder="Type a messageâ€¦"
             value={input}
             disabled={threadLoading || !threadId || botTyping}

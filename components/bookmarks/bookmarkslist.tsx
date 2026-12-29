@@ -135,7 +135,7 @@ export default function BookmarksPage() {
   return (
     <div className="py-3">
       <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-        <h3 className="fw-bold mb-0">My Bookmarks</h3>
+        <h2 className="h3 fw-bold mb-0">My Bookmarks</h2>
         <div className="d-flex flex-wrap gap-2">
           <label className="btn btn-outline-secondary mb-0">
             Import JSON
