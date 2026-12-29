@@ -125,15 +125,27 @@ test.describe("full application E2E verification", () => {
       expect(delNote.ok()).toBeTruthy();
     }
 
-    // 5. Chat (/chatapp)
+    // 5. Chat (/chatapp) + thread search
     await page.goto("/chatapp");
     await expect(
       page.getByText("Your seeded recipes, bookmarks, and notes are ready to explore.")
     ).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByPlaceholder("Search threads…")).toBeVisible();
 
-    // 6. Profile (/profile), Export, Activity, and Docs APIs
+    // 6. UX Polish: Density toggle & Keyboard shortcuts modal
+    const densityBtn = page.getByRole("button", { name: /Switch to compact density/i });
+    await densityBtn.click();
+    await expect(page.getByRole("button", { name: /Switch to comfortable density/i })).toBeVisible();
+
+    await page.locator("body").click();
+    await page.keyboard.press("Shift+?");
+    await expect(page.getByText("Keyboard Shortcuts")).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    // 7. Profile (/profile), Export, Activity, and Docs APIs
     await page.goto("/profile");
     await expect(page.getByRole("main")).toBeVisible();
+    await expect(page.getByRole("main").getByText("E2E User")).toBeVisible();
 
     const exportJson = await page.request.get("/api/export?format=json");
     expect(exportJson.status()).toBe(200);
@@ -143,11 +155,29 @@ test.describe("full application E2E verification", () => {
     expect(activityRes.status()).toBe(200);
     const docsRes = await page.request.get("/api/docs");
     expect(docsRes.status()).toBe(200);
+    const randomRecipeRes = await page.request.get("/api/recipes/random");
+    expect(randomRecipeRes.status()).toBe(200);
+    const mealPlanRes = await page.request.get("/api/meal-plan");
+    expect(mealPlanRes.status()).toBe(200);
+  });
+
+  test("forgot password flow renders and generates reset token", async ({ page }) => {
+    await page.goto("/auth");
+    await page.getByRole("link", { name: "Forgot password?" }).click();
+    await expect(page).toHaveURL(/\/forgot-password/);
+    await page.getByLabel("Email").fill(USER_EMAIL);
+    await page.getByRole("button", { name: "Request Reset Token" }).click();
+    await expect(page.getByText(/If an account exists for that email/i)).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByLabel("New Password")).toBeVisible();
   });
 
   test("admin can view authusers management page", async ({ page }) => {
     await loginAs(page, ADMIN_EMAIL, ADMIN_PASS);
     await page.goto("/authusers");
-    await expect(page.getByText("e2e.user@example.com")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("button", { name: /Create/i })).toBeVisible({ timeout: 15_000 });
+    const usersRes = await page.request.get("/api/authusers?q=E2E%20User");
+    expect(usersRes.status()).toBe(200);
+    const usersJson = await usersRes.json();
+    expect(JSON.stringify(usersJson.data)).toContain("e2e.user@example.com");
   });
 });
